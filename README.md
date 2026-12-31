@@ -14,6 +14,7 @@
 | `internal/gnss` | 衛星番号、信号、周波数、観測値、衛星と観測の選択 |
 | `internal/config` | 設定242件の読み書き |
 | `internal/kf` | カルマンフィルタ。使っている状態だけを詰めて持つ |
+| `internal/solution` | 測位解と、位置、NMEA、統計の出力 |
 | `internal/golden` | MALIB の関数から作った正解データを試験で読む |
 | `cmd/kfreplay`、`tools/kfproto` | フィルタの計算を MALIB と比べる道具 |
 

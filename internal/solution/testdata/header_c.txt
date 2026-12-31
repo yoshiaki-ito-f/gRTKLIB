@@ -1,0 +1,26 @@
+% pos mode   : Kinematic
+% freqs      : L1+2+3
+% solution   : Forward
+% elev mask  : 12.5 deg
+% dynamics   : dyna
+% tidecorr   : on
+% ionos opt  : Estimate TEC
+% tropo opt  : Estimate ZTD+Grad
+% ephemeris  : Broadcast
+% navi sys   : GPS GLONASS Galileo QZSS BDS NavIC SBAS
+% ar sys     : GPS Galileo QZSS
+% amb res    : OFF
+% siggpsIIR-M: L1C/A-L2P
+% siggpsIIF  : L1C/A-L2C-L5
+% siggpsIIIA : L1C/A-L2P
+% siggal     : E1-E5a
+% sigqzs1_2  : L1C-L5-L2C
+% sigqzs2A   : L1C-L5
+% sigqzs3    : L1C-L5
+% sigbds2    : B1I-B3I-B2I
+% sigbds3    : B1I-B3I
+% antenna1   :                       ( 0.0000  0.0000  0.1235)
+% antenna2   :                       ( 0.0000  0.0000  0.0000)
+% ref pos    :-35 18 00.00000  149 00 44.28000   600.0000
+%
+%  GPST                    latitude(d'")   longitude(d'")  height(m)   Q  ns   sdn(m)   sde(m)   sdu(m)  sdne(m)  sdeu(m)  sdue(m) age(s)  ratio
