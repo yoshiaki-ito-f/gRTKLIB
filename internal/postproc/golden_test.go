@@ -10,19 +10,67 @@ import (
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 )
 
-// TestGolden は、単独測位の結果を、MALIB の rnx2rtkp の結果と全エポック比べる。
+// goldenCase は、MALIB の rnx2rtkp と比べる1つのシナリオ。
+type goldenCase struct {
+	name       string
+	inputs     []string
+	end        gtime.Time
+	epochs     int
+	substitute string // 代替の補正
+	filter     int    // 状態の記録の詳しさ
+}
+
+func goldenCases() []goldenCase {
+	const nav, mizu = "igs/BRDC00IGS_R_20262170000_01D_MN.rnx", "igs/MIZU00JPN_R_20262170000_01D_30S_MO.rnx"
+	single := func(name, obs, nav string) goldenCase {
+		return goldenCase{name: name, inputs: []string{obs, nav}, end: day.Add(6 * 3600), epochs: 721}
+	}
+	const l6e, l6d = "malib/PRN204L6QZS_20260805000000.l6", "malib/PRN201L6QZS_20260805000000.l6"
+	ppp := func(name string, minutes float64, epochs int, corrections ...string) goldenCase {
+		return goldenCase{name: name, inputs: append([]string{mizu, nav}, corrections...), end: day.Add(minutes * 60), epochs: epochs}
+	}
+	sample := func(name string, minutes float64, epochs int) goldenCase {
+		return goldenCase{name: name, end: gtime.Date(2024, 8, 22, 11, 0, 0).Add(minutes * 60), epochs: epochs, inputs: []string{
+			"malib/MALIB_OSS_data_obsnav_240822-1100.obs", "malib/MALIB_OSS_data_obsnav_240822-1100.nav", "malib/2024235L.209.l6"}}
+	}
+	list := []goldenCase{
+		single("single-tid1", "igs/TID100AUS_R_20262170000_01D_30S_MO.rnx", nav),
+		single("single-rinex2-gode", "igs/gode2170.26o", nav),
+		single("single-rinex4-dae2", "igs/DAE200KOR_R_20262170000_01D_30S_MO.rnx", "igs/BRD400DLR_S_20262170000_01D_MN.rnx"),
+		sample("ppp-ar-sample", 70, 3595),
+		sample("ppp-ar-sample-10min", 10, 596),
+		ppp("ppp-ar-mizu", 120, 240, l6e, l6d),
+		ppp("ppp-float-mizu", 120, 240, l6e, l6d),
+		ppp("ppp-static-mizu", 120, 240, l6e, l6d),
+		ppp("ppp-dualfreq-noionocorr-mizu", 120, 240, l6e, l6d),
+		ppp("ppp-dynamics-mizu", 60, 120, l6e, l6d),
+		ppp("ppp-fixed-mizu", 30, 60, l6e, l6d),
+		ppp("ppp-car-instantaneous-mizu", 40, 80, l6e, l6d),
+		ppp("ppp-sub-brdc-mizu", 40, 81),
+		ppp("ppp-sub-rt-mizu", 40, 80),
+	}
+	for i := range list {
+		switch c := &list[i]; c.name {
+		case "ppp-ar-sample-10min", "ppp-ar-mizu":
+			c.filter = 1
+		case "ppp-sub-rt-mizu":
+			c.substitute = l6e
+		}
+	}
+	return list
+}
+
+// TestGolden は、測位の結果を、MALIB の rnx2rtkp の結果と全エポック比べる。
 func TestGolden(t *testing.T) {
 	golden, data := os.Getenv("MALIB_GOLDEN"), os.Getenv("MALIB_DATA")
 	if golden == "" || data == "" {
 		t.Skip("正解データか検証データがありません(MALIB_GOLDEN と MALIB_DATA で場所を指定できます)")
 	}
-	for name, in := range map[string][]string{
-		"single-tid1":        {"TID100AUS_R_20262170000_01D_30S_MO.rnx", "BRDC00IGS_R_20262170000_01D_MN.rnx"},
-		"single-rinex2-gode": {"gode2170.26o", "BRDC00IGS_R_20262170000_01D_MN.rnx"},
-		"single-rinex4-dae2": {"DAE200KOR_R_20262170000_01D_30S_MO.rnx", "BRD400DLR_S_20262170000_01D_MN.rnx"},
-	} {
+	for _, x := range goldenCases() {
+		name := x.name
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			c, _, err := config.Load(filepath.Join(golden, name, "run.conf"), config.Rnx2rtkp)
@@ -31,8 +79,20 @@ func TestGolden(t *testing.T) {
 			}
 			c.Output.Stat = config.StatResidual
 			dir := t.TempDir()
-			msg, err := run(t, dir, &Job{Config: c, End: day.Add(6 * 3600), Inputs: []string{
-				filepath.Join(data, "igs", in[0]), filepath.Join(data, "igs", in[1])}})
+			j := &Job{Config: c, End: x.end, FilterLevel: x.filter}
+			for _, p := range []*string{&c.Files.SatAnt, &c.Files.RcvAnt} { // 検証データの場所からの相対パス
+				if *p != "" {
+					*p = filepath.Join(data, *p)
+				}
+			}
+			for _, p := range x.inputs {
+				j.Inputs = append(j.Inputs, filepath.Join(data, p))
+			}
+			if x.substitute != "" {
+				j.SubstituteSSR = filepath.Join(data, x.substitute)
+			}
+			c.Files.Filter = filepath.Join(dir, "a.kf")
+			msg, err := run(t, dir, j)
 			if err != nil {
 				t.Fatalf("%v\n%s", err, msg)
 			}
@@ -49,7 +109,7 @@ func TestGolden(t *testing.T) {
 				return out
 			}
 			got, want := rows(filepath.Join(dir, "out", "a.pos")), rows(filepath.Join(golden, name, "out.pos"))
-			if len(got) != len(want) || len(got) != 721 {
+			if len(got) != len(want) || len(got) != x.epochs {
 				t.Fatalf("%d エポック、正解は %d エポック", len(got), len(want))
 			}
 			position := func(f []string) coord.ECEF {
@@ -70,11 +130,15 @@ func TestGolden(t *testing.T) {
 			}
 			t.Logf("位置の差の最大 %g m", largest)
 			compareStat(t, rows(filepath.Join(dir, "out", "a.pos.stat")), rows(filepath.Join(golden, name, "out.pos.stat")))
+			if x.filter > 0 {
+				compareFilter(t, c.Files.Filter, filepath.Join(golden, name, "out.kf"))
+			}
 		})
 	}
 }
 
-// compareStat は、統計の数値が、書式の最終桁の2つ分以内で一致するかどうかを調べる。
+// compareStat は、統計の数値が、書式の最終桁の2つ分以内で一致するかどうかを調べる。標準偏差は
+// 比べない(tools/golden/README.md の合格基準)。
 func compareStat(t *testing.T, got, want [][]string) {
 	t.Helper()
 	if len(got) != len(want) {
@@ -82,11 +146,16 @@ func compareStat(t *testing.T, got, want [][]string) {
 	}
 	for i, w := range want {
 		g := got[i]
+		// 軌道の無い衛星の電離層は、観測で更新されない初期値。MALIB は、1つ前の衛星のアンテナの
+		// 補正を使って初期値を求める。
+		if std, _ := strconv.ParseFloat(w[len(w)-1], 64); w[0] == "$ION" && std >= 60 {
+			continue
+		}
 		if len(g) != len(w) {
 			t.Fatalf("統計の %d 行目の項目数\n%v\n%v", i+1, g, w)
 		}
 		for k := range w {
-			if g[k] == w[k] {
+			if g[k] == w[k] || w[0] == "$POS" && k >= 7 || w[0] == "$CLK" && k >= 7 {
 				continue
 			}
 			_, digits, _ := strings.Cut(w[k], ".")
@@ -94,6 +163,40 @@ func compareStat(t *testing.T, got, want [][]string) {
 			b, e2 := strconv.ParseFloat(w[k], 64)
 			if e1 != nil || e2 != nil || digits == "" || math.Abs(a-b) > 2.1*math.Pow10(-len(digits)) {
 				t.Fatalf("統計の %d 行目の %d 番目\n%v\n%v", i+1, k+1, g, w)
+			}
+		}
+	}
+}
+
+// compareFilter は、状態の記録の値が、書式の最終桁の2つ分以内で一致するかどうかを調べる。
+func compareFilter(t *testing.T, got, want string) {
+	t.Helper()
+	read := func(path string) (out [][]string) {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+			out = append(out, strings.Split(l, ","))
+		}
+		return out
+	}
+	g, w := read(got), read(want)
+	if len(g) != len(w) || strings.Join(g[0], ",") != strings.Join(w[0], ",") {
+		t.Fatalf("状態の記録が %d 行、正解は %d 行。見出しは\n%v\n%v", len(g), len(w), g[0], w[0])
+	}
+	for i := 1; i < len(w); i++ {
+		if g[i][0] != w[i][0] || g[i][1] != w[i][1] || len(g[i]) != len(w[i]) {
+			t.Fatalf("状態の記録の %d 行目\n%v\n%v", i+1, g[i], w[i])
+		}
+		for k := 2; k < len(w[i]); k++ {
+			if w[0][k] == "   TRP" { // MALIB は、天頂遅延の列に北の勾配を書く
+				continue
+			}
+			a, _ := strconv.ParseFloat(strings.TrimSpace(g[i][k]), 64)
+			b, err := strconv.ParseFloat(strings.TrimSpace(w[i][k]), 64)
+			if err != nil || math.Abs(a-b) > 2.1e-3 {
+				t.Fatalf("状態の記録の %d 行目の %s: %g、正解は %g", i+1, w[0][k], a, b)
 			}
 		}
 	}

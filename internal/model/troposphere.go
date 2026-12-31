@@ -82,3 +82,41 @@ func TroposphereMapping(t gtime.Time, pos coord.Geodetic, a coord.AzEl) (dry, we
 	}
 	return mapping(a.El, ah) + heightCorrection(a.El, pos.H), mapping(a.El, aw)
 }
+
+// mops は、SBAS の対流圏モデルの気象値。緯度 15、30、45、60、75 度の、気圧(hPa)、気温(K)、
+// 水蒸気圧(hPa)、気温減率(K/m)、水蒸気減率の平均と、それぞれの季節変化の振幅。
+var mops = [5][10]float64{
+	{1013.25, 299.65, 26.31, 6.30e-3, 2.77, 0, 0, 0, 0, 0},
+	{1017.25, 294.15, 21.79, 6.05e-3, 3.15, -3.75, 7, 8.85, 0.25e-3, 0.33},
+	{1015.75, 283.15, 11.66, 5.58e-3, 2.57, -2.25, 11, 7.24, 0.32e-3, 0.46},
+	{1011.75, 272.15, 6.78, 5.39e-3, 1.81, -1.75, 15, 5.36, 0.81e-3, 0.74},
+	{1013.00, 263.65, 4.11, 4.53e-3, 1.55, -0.50, 14.5, 3.39, 0.62e-3, 0.30},
+}
+
+// ZenithDelay は、SBAS(MOPS)のモデルによる天頂の対流圏遅延(m)を返す。推定の初期値に使う。
+func ZenithDelay(t gtime.Time, pos coord.Geodetic) float64 {
+	const k1, k2, rd, gm, g = 77.604, 382000.0, 287.054, 9.784, 9.80665
+	if pos.H < -100 || pos.H > 10000 {
+		return 0
+	}
+	lat, day := math.Abs(coord.ToDeg(pos.Lat)), 28.0
+	if pos.Lat < 0 {
+		day = 211
+	}
+	cosy := math.Cos(2 * math.Pi * (t.DayOfYear() - day) / 365.25)
+	var m [5]float64
+	for i := range m {
+		var c [5]float64
+		var a [5]float64
+		for j := range mops {
+			c[j], a[j] = mops[j][i], mops[j][i+5]
+		}
+		m[i] = interpLat(&c, lat) - float64(interpLat(&a, lat)*cosy)
+	}
+	zh := 1e-6 * k1 * rd * m[0] / gm
+	zw := 1e-6 * k2 * rd / (float64(gm*(m[4]+1)) - float64(m[3]*rd)) * m[2] / m[1]
+	base := 1 - float64(m[3]*pos.H)/m[1]
+	zh *= math.Pow(base, g/(rd*m[3]))
+	zw *= math.Pow(base, (m[4]+1)*g/(rd*m[3])-1)
+	return (zh + zw) * (1.001 / math.Sqrt(0.002001+1))
+}

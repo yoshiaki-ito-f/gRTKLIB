@@ -54,6 +54,8 @@ const usage = `使い方: rnx2rtkp [オプション]... ファイル [...]
  -ign_chierr     カイ二乗検定の結果を無視
  -sta staname    観測点の名前 [RINEX の観測点名]
  -subssr file    代替の補正のファイル
+ -opkf level     PPP の状態を file-pppkf に出力 (0:なし,1:値,2:値と分散,
+                 3:さらに最後の共分散行列) [0]
  -y level        統計の出力 (0:なし,1:状態,2:残差) [0]
  -ver            版を表示
 `
@@ -161,7 +163,7 @@ func parse(job *postproc.Job, args []string) (done bool, err error) {
 		case "-ign_chierr":
 			c.NoChiTest = true
 		case "-sta":
-			p.text() // 観測点名を使う処理(局所補正と海洋荷重)は、まだない
+			job.Station = p.text()
 		case "-subssr":
 			job.SubstituteSSR = p.text()
 		case "-y":
@@ -171,9 +173,7 @@ func parse(job *postproc.Job, args []string) (done bool, err error) {
 				fmt.Fprintln(job.Stderr, "warning: -x のデバッグ出力はありません。無視します")
 			}
 		case "-opkf":
-			if p.int(0, 3) > 0 {
-				return false, errors.New("-opkf(PPPの状態の出力)にはまだ対応していません")
-			}
+			job.FilterLevel = p.int(0, 3)
 		case "-sbfatt", "-sbfimu", "-ubxins":
 			return false, fmt.Errorf("%s(慣性航法の統合)にはまだ対応していません", name)
 		case "-ver":

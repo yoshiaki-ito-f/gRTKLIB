@@ -1,0 +1,97 @@
+package pppar
+
+import (
+	"math"
+	"testing"
+
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/kf"
+)
+
+// scene は、GPS 7機の位相バイアスを状態に持つ。position は位置の標準偏差、err は 1機の
+// バイアスに加える誤差(cycle)。
+func scene(position float64, err float64) ([]Satellite, *kf.State) {
+	s := kf.NewState(100)
+	for i := range kf.Key(3) {
+		s.Init(i, 1, position*position)
+	}
+	var sats []Satellite
+	for i := range 7 {
+		o := Satellite{Sat: gnss.Sat(i + 1), System: gnss.GPS, El: float64(20+10*i) * coord.Deg}
+		for f, fr := range []float64{gnss.FreqL1, gnss.FreqL2} {
+			l := coord.C / fr
+			o.Valid[f], o.Phase[f], o.Lambda[f], o.Bias[f] = true, true, l, kf.Key(10+f*10+i)
+			n := float64(5*i+f+3) + 0.31 // 0.31 は、全衛星に共通の受信機の端数
+			if i == 2 {
+				n += err
+			}
+			s.Init(o.Bias[f], n*l, 0.0004)
+		}
+		sats = append(sats, o)
+	}
+	return sats, s
+}
+
+func settings(cascade bool) *config.Config {
+	c := config.Default()
+	c.NumFreq = 2
+	c.AR.Mode, c.AR.Systems, c.AR.Cascade = config.ARContinuous, gnss.GPS, cascade
+	c.AR.MaxIter, c.AR.Ratio, c.AR.CascadeThr = 10, 3, [2]float64{3, 1}
+	return c
+}
+
+func TestResolve(t *testing.T) {
+	for _, cascade := range []bool{false, true} {
+		sats, s := scene(0.05, 0.04)
+		r := New(settings(cascade)).Resolve(sats, s, 0)
+		if r.Level != Full || r.Ratio < 3 {
+			t.Fatalf("段階的=%v: %+v", cascade, r)
+		}
+		for i := range sats {
+			if sats[i].Fix[0] != 2 {
+				t.Errorf("段階的=%v: %v の印 %v", cascade, sats[i].Sat, sats[i].Fix)
+			}
+			// 衛星間の差は整数になる。
+			ref := sats[6]
+			d := s.X(sats[i].Bias[0])/sats[i].Lambda[0] - s.X(ref.Bias[0])/ref.Lambda[0]
+			if math.Abs(d-math.Round(d)) > 2e-3 {
+				t.Errorf("段階的=%v: %v の差 %g", cascade, sats[i].Sat, d)
+			}
+		}
+	}
+}
+
+func TestResolveFailure(t *testing.T) {
+	// 位置が収束していなければ、ワイドレーンだけを決める。
+	sats, s := scene(2, 0)
+	if r := New(settings(true)).Resolve(sats, s, 0); r.Level != WideLane || sats[0].Fix != [MaxFreq]uint8{0, 1} {
+		t.Errorf("%+v、印 %v", r, sats[0].Fix)
+	}
+	c := settings(true)
+	c.PPPOpt = "-AR_NOFIX_WL"
+	sats, s = scene(2, 0)
+	if r := New(c).Resolve(sats, s, 0); r.Level != None {
+		t.Errorf("-AR_NOFIX_WL: %+v", r)
+	}
+	// 1機の誤差が大きければ、その衛星を外して決める。
+	sats, s = scene(0.05, 0.5)
+	if r := New(settings(true)).Resolve(sats, s, 0); r.Level != Full || r.Iterations == 0 {
+		t.Errorf("外れた衛星: %+v", r)
+	}
+	for _, cascade := range []bool{false, true} { // 3組では決めない
+		sats, s = scene(0.05, 0)
+		if !cascade {
+			for i := range sats {
+				sats[i].Valid[1] = false
+			}
+		}
+		if r := New(settings(cascade)).Resolve(sats[:4], s, 0); r.Level == Full {
+			t.Errorf("段階的=%v: 衛星が足りないのに %+v", cascade, r)
+		}
+		if r := New(settings(cascade)).Resolve(nil, s, 0); r.Level != None {
+			t.Errorf("段階的=%v: 衛星が無いのに %+v", cascade, r)
+		}
+	}
+}

@@ -23,7 +23,7 @@ func TestParse(t *testing.T) {
 	job := &postproc.Job{Stderr: &stderr}
 	// 設定ファイルが後ろにあっても、ほかのオプションを優先する。
 	args := "a.obs -m 12.5 -sys G,E,J -ts 2026/8/5 1:02:03.5 -te 2026/08/06 00:00:00 -ti 30 -o out.pos -y 2 -t -d 5 -s , " +
-		"-l 38 140 150 -v 2.5 -f 3 -ign_chierr -subssr b.l6 -k " + conf + " a.nav"
+		"-l 38 140 150 -v 2.5 -f 3 -ign_chierr -subssr b.l6 -sta MIZU -opkf 2 -k " + conf + " a.nav"
 	if done, err := parse(job, strings.Fields(args)); done || err != nil || stderr.String() != "" {
 		t.Fatal(done, err, stderr.String())
 	}
@@ -37,7 +37,7 @@ func TestParse(t *testing.T) {
 	if o := c.Output; !o.Calendar || o.TimeDigits != 5 || o.Sep != "," || o.Stat != config.StatResidual {
 		t.Errorf("出力 %+v", o)
 	}
-	if job.Start != gtime.Date(2026, 8, 5, 1, 2, 3.5) || job.End != gtime.Date(2026, 8, 6, 0, 0, 0) || job.Output != "out.pos" || job.SubstituteSSR != "b.l6" {
+	if job.Start != gtime.Date(2026, 8, 5, 1, 2, 3.5) || job.End != gtime.Date(2026, 8, 6, 0, 0, 0) || job.Output != "out.pos" || job.SubstituteSSR != "b.l6" || job.Station != "MIZU" || job.FilterLevel != 2 {
 		t.Errorf("%+v", job)
 	}
 	if strings.Join(job.Inputs, " ") != "a.obs a.nav" {
@@ -55,7 +55,8 @@ func TestRunMessages(t *testing.T) {
 		"-sys G,X a.obs":     `error: -sys の値 "G,X" を読めません`,
 		"-ts 2026/08/05":     "error: -ts の値がありません",
 		"-ts a b a.obs":      `error: -ts の値 "a b" を読めません`,
-		"-opkf 1 a.obs":      "error: -opkf",
+		"-p 0 -opkf 1 a.obs": "error: -opkf は、PPP のモードでだけ使えます",
+		"-opkf 4 a.obs":      "error: -opkf",
 		"-sbfatt a a.obs":    "error: -sbfatt",
 		"-k /no/file a.obs":  "error: ",
 		"":                   "error: 入力ファイルがありません",

@@ -256,3 +256,54 @@ func TestUpdateNaN(t *testing.T) {
 		t.Error("NaN は NaN のまま持つ")
 	}
 }
+
+// TestMove は、位置、速度、加速度の遷移が F*x、F*P*F' と一致することを確かめる。
+func TestMove(t *testing.T) {
+	const n, dt = 11, 0.7
+	rng := rand.New(rand.NewPCG(3, 4))
+	s := NewState(n)
+	x, a := make([]float64, n), make([]float64, n*n)
+	for i := range n {
+		x[i] = rng.NormFloat64()
+		s.Init(Key(i), x[i], 1)
+		for j := range n {
+			a[i+j*n] = rng.NormFloat64()
+		}
+	}
+	p := make([]float64, n*n)
+	mat.Mul(false, true, n, n, n, 1, a, a, 0, p)
+	for i := range n {
+		for j := range n {
+			s.AddCov(Key(i), Key(j), p[i+j*n]-s.Cov(Key(i), Key(j)))
+			p[i+j*n] = s.Cov(Key(i), Key(j))
+		}
+	}
+	f := mat.Eye(n)
+	for i := range 6 {
+		f[i+1+(i+4)*n] = dt
+	}
+	for i := range 3 {
+		f[i+1+(i+7)*n] = dt * dt / 2
+	}
+	if !s.Move(1, dt) {
+		t.Fatal("動かせません")
+	}
+	fx, fp, want := make([]float64, n), make([]float64, n*n), make([]float64, n*n)
+	mat.Mul(false, false, n, 1, n, 1, f, x, 0, fx)
+	mat.Mul(false, false, n, n, n, 1, f, p, 0, fp)
+	mat.Mul(false, true, n, n, n, 1, fp, f, 0, want)
+	for i := range n {
+		if d := s.X(Key(i)) - fx[i]; d > 1e-14 || d < -1e-14 {
+			t.Errorf("x[%d] の差 %g", i, d)
+		}
+		for j := range n {
+			if d := s.Cov(Key(i), Key(j)) - want[i+j*n]; d > 1e-13 || d < -1e-13 {
+				t.Errorf("P[%d,%d] の差 %g", i, j, d)
+			}
+		}
+	}
+	s.Drop(5)
+	if s.Move(1, dt) {
+		t.Error("状態が欠けていても動かしました")
+	}
+}
