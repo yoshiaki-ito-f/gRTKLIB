@@ -1,0 +1,122 @@
+// Package engine は、1エポックの観測と補正から測位解を求める。時計、ファイル、通信には
+// 触れないので、後処理とリアルタイム処理が同じ計算を使う。
+package engine
+
+import (
+	"errors"
+	"slices"
+
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
+)
+
+// ErrMode は、まだ実装していない測位モードを示す。
+var ErrMode = errors.New("この測位モードはまだ実装していません。いま使えるのは単独測位(single)だけです")
+
+// Epoch は、1つの時刻の観測。衛星の番号順に並べる。
+type Epoch struct {
+	Rover, Base []gnss.Observation
+}
+
+// Reference は、処理の間に変わらないデータ。
+type Reference struct {
+	spp.Tables
+}
+
+// Result は、1エポックの結果。
+type Result struct {
+	Solution solution.Solution
+	Base     coord.ECEF           // 基準局の位置
+	Sats     []solution.SatStatus // 観測した衛星。番号順
+	Stat     *solution.Stat       // 解が無ければ nil
+	Reason   error                // 解が無い理由
+}
+
+// Clone は、次の Process で変わらない写しを返す。
+func (r *Result) Clone() *Result {
+	c := *r
+	c.Sats = slices.Clone(r.Sats)
+	for i := range c.Sats {
+		c.Sats[i].Signals = slices.Clone(c.Sats[i].Signals)
+	}
+	if r.Stat != nil {
+		s := *r.Stat
+		s.Trop, s.Iono = slices.Clone(s.Trop), slices.Clone(s.Iono)
+		c.Stat = &s
+	}
+	return &c
+}
+
+// Session は、エポックをまたぐ状態を持つ測位処理。並行に使ってはならない。
+type Session struct {
+	cfg    *config.Config
+	ref    *Reference
+	single *spp.Solver
+
+	rover  []gnss.Observation
+	result Result
+	stat   solution.Stat
+	motion solution.Motion
+	signal []solution.SignalStatus
+}
+
+// NewSession は測位処理を始める。cfg と ref は、使っている間に変えてはならない。
+func NewSession(cfg *config.Config, ref *Reference) (*Session, error) {
+	if cfg.Mode != config.Single {
+		return nil, ErrMode
+	}
+	return &Session{cfg: cfg, ref: ref, single: spp.New(cfg, ref.Tables)}, nil
+}
+
+// Process は1エポックを処理する。返す結果は、次の Process で上書きされる。
+func (s *Session) Process(ep Epoch, nav navstore.View) *Result {
+	s.rover = append(s.rover[:0], ep.Rover...)
+	for i := range s.rover {
+		o := &s.rover[i]
+		block := s.ref.Antennas.Block(o.Sat)
+		selectSignals(o, picks(o.Sat.SystemOf(block), block, &s.cfg.Signals))
+	}
+	r := &s.result
+	sats, err := s.single.Solve(s.rover, nav, &r.Solution)
+	r.Reason, r.Stat = err, nil
+	s.satellites(sats)
+	if err == nil {
+		s.stat = s.singleStat(&r.Solution)
+		r.Stat = &s.stat
+	}
+	return r
+}
+
+// satellites は、単独測位での衛星の状態を結果に入れる。
+func (s *Session) satellites(sats []spp.Satellite) {
+	r := &s.result
+	r.Sats, s.signal = r.Sats[:0], s.signal[:0]
+	if cap(s.signal) < len(sats) {
+		s.signal = make([]solution.SignalStatus, 0, len(sats))
+	}
+	for i := range sats {
+		st := solution.SignalStatus{SNR: s.rover[i].Signal[0].SNR}
+		if sats[i].Used {
+			st.CodeRes = sats[i].Residual
+		}
+		s.signal = append(s.signal, st)
+		r.Sats = append(r.Sats, solution.SatStatus{Sat: s.rover[i].Sat, Used: sats[i].Used, AzEl: sats[i].AzEl,
+			Signals: s.signal[i : i+1 : i+1]})
+	}
+}
+
+func (s *Session) singleStat(sol *solution.Solution) solution.Stat {
+	st := solution.Stat{Time: sol.Time, Status: sol.Status, Motion: &s.motion}
+	for i := range st.Pos {
+		st.Pos[i].X = sol.Pos[i]
+	}
+	s.motion = solution.Motion{Vel: sol.Pos.Geodetic().ToENU(sol.Vel)}
+	for i := range st.Clock {
+		st.Clock[i] = sol.ClockBias[i] * 1e9
+	}
+	return st
+}

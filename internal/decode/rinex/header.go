@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/column"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
 )
@@ -52,7 +53,7 @@ func (d *decoder) header() bool {
 }
 
 func (d *decoder) version(b []byte) {
-	d.ver = toInt(num(b, 0, 9) * 100)
+	d.ver = column.ToInt(column.Float(b, 0, 9) * 100)
 	kindAt, sysAt := 20, 40
 	if d.ver >= 304 && b[21] == 'C' { // 3.04 以降の時計ファイル
 		kindAt, sysAt = 21, 42
@@ -80,25 +81,25 @@ func (d *decoder) obsHeader(b []byte, label string) {
 	sta := &d.out.Station
 	switch {
 	case is("MARKER NAME"):
-		sta.Name = text(b, 0, 60)
+		sta.Name = column.Text(b, 0, 60)
 	case is("MARKER NUMBER"):
-		sta.Marker = text(b, 0, 20)
+		sta.Marker = column.Text(b, 0, 20)
 	case is("REC # / TYPE / VERS"):
-		sta.ReceiverSerial, sta.Receiver, sta.ReceiverVersion = text(b, 0, 20), text(b, 20, 20), text(b, 40, 20)
+		sta.ReceiverSerial, sta.Receiver, sta.ReceiverVersion = column.Text(b, 0, 20), column.Text(b, 20, 20), column.Text(b, 40, 20)
 	case is("ANT # / TYPE"):
-		sta.AntennaSerial, sta.Antenna = text(b, 0, 20), text(b, 20, 20)
+		sta.AntennaSerial, sta.Antenna = column.Text(b, 0, 20), column.Text(b, 20, 20)
 	case is("APPROX POSITION XYZ"):
 		for i := range sta.Pos {
-			sta.Pos[i] = num(b, 14*i, 14)
+			sta.Pos[i] = column.Float(b, 14*i, 14)
 		}
 	case is("ANTENNA: DELTA H/E/N"):
-		sta.Delta = [3]float64{num(b, 14, 14), num(b, 28, 14), num(b, 0, 14)}
+		sta.Delta = [3]float64{column.Float(b, 14, 14), column.Float(b, 28, 14), column.Float(b, 0, 14)}
 	case is("SYS / # / OBS TYPES"):
 		d.obsTypes(b)
 	case is("# / TYPES OF OBSERV"):
 		d.obsTypes2(b)
 	case is("TIME OF FIRST OBS"):
-		switch string(field(b, 48, 3)) {
+		switch string(column.Bytes(b, 48, 3)) {
 		case "GLO":
 			d.scale = utcTime
 		case "GPS", "GAL", "QZS", "BDT", "IRN":
@@ -106,17 +107,17 @@ func (d *decoder) obsHeader(b []byte, label string) {
 		}
 	case is("GLONASS SLOT / FRQ #"):
 		for i := 0; i < 8; i++ {
-			if f := field(b, 4+7*i, 1); len(f) == 0 || f[0] != 'R' {
+			if f := column.Bytes(b, 4+7*i, 1); len(f) == 0 || f[0] != 'R' {
 				continue
 			}
-			slot, fcn := integer(b, 5+7*i, 2), integer(b, 8+7*i, 2)
+			slot, fcn := column.Int(b, 5+7*i, 2), column.Int(b, 8+7*i, 2)
 			if slot >= 1 && slot <= len(d.out.Nav.Params.GLOChannel) && fcn >= gnss.MinGLOFCN && fcn <= gnss.MaxGLOFCN {
 				d.out.Nav.Params.GLOChannel[slot-1] = fcn + 8
 			}
 		}
 	case is("GLONASS COD/PHS/BIS"):
 		for i := range sta.GLOBias {
-			sta.GLOBias[i] = num(b, 5+13*i, 8)
+			sta.GLOBias[i] = column.Float(b, 5+13*i, 8)
 		}
 	case is("LEAP SECONDS"):
 		leapSeconds(b, &d.out.Nav.Params)
@@ -125,7 +126,7 @@ func (d *decoder) obsHeader(b []byte, label string) {
 
 func leapSeconds(b []byte, p *navstore.Params) {
 	u := &p.UTC.GPS
-	u[4], u[7], u[5], u[6] = num(b, 0, 6), num(b, 6, 6), num(b, 12, 6), num(b, 18, 6)
+	u[4], u[7], u[5], u[6] = column.Float(b, 0, 6), column.Float(b, 6, 6), column.Float(b, 12, 6), column.Float(b, 18, 6)
 }
 
 // 版3の観測コードに追尾の種類が無いときに補う文字。周波数番号 1、2、5、6、7、8、9 の順。
@@ -139,7 +140,7 @@ func (d *decoder) obsTypes(b []byte) {
 	if s < 0 {
 		return
 	}
-	n := integer(b, 3, 3)
+	n := column.Int(b, 3, 3)
 	var types []string
 	for j, k := 0, 7; j < n; j, k = j+1, k+4 {
 		if k > 58 {
@@ -152,7 +153,7 @@ func (d *decoder) obsTypes(b []byte) {
 		if len(types) >= maxTypes {
 			continue
 		}
-		t := text(b, k, 3)
+		t := column.Text(b, k, 3)
 		if len(t) >= 2 {
 			if letterSystems[s] == gnss.BeiDou && d.ver == 302 && t[1] == '1' { // 3.02 の B1 は 3.03 以降の 2
 				t = t[:1] + "2" + t[2:]
@@ -168,7 +169,7 @@ func (d *decoder) obsTypes(b []byte) {
 
 // obsTypes2 は版2の観測コードを読み、版3のコードに直す。
 func (d *decoder) obsTypes2(b []byte) {
-	n := integer(b, 0, 6)
+	n := column.Int(b, 0, 6)
 	var types [len(sysLetters)][]string
 	for i, j := 0, 10; i < n; i, j = i+1, j+6 {
 		if j > 58 {
@@ -181,7 +182,7 @@ func (d *decoder) obsTypes2(b []byte) {
 		if len(types[0]) >= maxTypes {
 			continue
 		}
-		t := text(b, j, 2)
+		t := column.Text(b, j, 2)
 		for s := range types {
 			types[s] = append(types[s], convertType(d.ver, letterSystems[s], t))
 		}
@@ -257,7 +258,7 @@ func (d *decoder) navHeader(b []byte, label string) {
 	p := &d.out.Nav.Params
 	four := func(v []float64, at int) {
 		for i := range 4 {
-			v[i] = num(b, at+12*i, 12)
+			v[i] = column.Float(b, at+12*i, 12)
 		}
 	}
 	switch {
@@ -267,7 +268,7 @@ func (d *decoder) navHeader(b []byte, label string) {
 		four(p.Iono.GPS[4:], 2)
 	case is("DELTA-UTC: A0,A1,T,W"):
 		u := &p.UTC.GPS
-		u[0], u[1], u[2], u[3] = num(b, 3, 19), num(b, 22, 19), num(b, 41, 9), num(b, 50, 9)
+		u[0], u[1], u[2], u[3] = column.Float(b, 3, 19), column.Float(b, 22, 19), column.Float(b, 41, 9), column.Float(b, 50, 9)
 	case is("IONOSPHERIC CORR"):
 		switch key := string(b[:4]); {
 		case key == "GPSA":
@@ -293,12 +294,12 @@ func (d *decoder) navHeader(b []byte, label string) {
 		key := string(b[:4])
 		switch key {
 		case "GLUT":
-			p.UTC.GLONASS[0] = -num(b, 5, 17)
+			p.UTC.GLONASS[0] = -column.Float(b, 5, 17)
 		case "GLGP":
-			p.UTC.GLONASS[1] = num(b, 5, 17)
+			p.UTC.GLONASS[1] = column.Float(b, 5, 17)
 		default:
 			if u := utcOf(&p.UTC, key); u != nil {
-				u[0], u[1], u[2], u[3] = num(b, 5, 17), num(b, 22, 16), num(b, 38, 7), num(b, 45, 5)
+				u[0], u[1], u[2], u[3] = column.Float(b, 5, 17), column.Float(b, 22, 16), column.Float(b, 38, 7), column.Float(b, 45, 5)
 				if key == "IRUT" {
 					u[8] = 0
 				}
