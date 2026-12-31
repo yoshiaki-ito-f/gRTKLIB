@@ -25,3 +25,8 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+internal/model/gmf.go is derived from GMF.F of the IERS Conventions software
+collection, Copyright (C) 2008 IERS Conventions Center. It is not IERS
+Conventions software and is neither distributed nor endorsed by the Center. The
+IERS Conventions Software License is reproduced in that file.

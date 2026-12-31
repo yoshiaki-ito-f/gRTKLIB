@@ -2839,6 +2839,32 @@
    }
   },
   {
+   "name": "pos1-tropmapf",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "default": "nmf",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "nmf",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "gmf",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "note": "gRTKLIB で加えた項目。MALIB は読み飛ばす"
+  },
+  {
    "name": "pos1-sateph",
    "command": "both",
    "section": "測位の基本",

@@ -9,6 +9,7 @@ type (
 	TideMode      int // 潮汐の補正
 	IonoMode      int // 電離層の扱い
 	TropMode      int // 対流圏の扱い
+	TropMap       int // 対流圏の写像関数
 	EphMode       int // 衛星の軌道と時計
 	Windup        int // 位相の巻き込み
 	ARMode        int // アンビギュイティの決め方
@@ -85,6 +86,11 @@ const (
 	TropSBAS // 後続
 	TropZTD
 	TropZTDGrad
+)
+
+const (
+	TropNMF TropMap = iota // Niell
+	TropGMF                // 全球写像関数
 )
 
 // Estimated は対流圏遅延を推定するかどうかを返す。
