@@ -1,0 +1,2 @@
+# MALIB の出力をそのまま置く。改行を変えない
+internal/solution/testdata/*.txt -text

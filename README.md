@@ -1,1 +1,36 @@
 # gRTKLIB
+
+[MALIB](https://github.com/JAXA-SNU/MALIB) v1.3.0(コミット f543fd8)の `rnx2rtkp` と `rtkrcv` を Go で再実装するプロジェクトです。設定ファイル、引数、出力の書式は MALIB と互換にします。
+
+開発中です。いまは土台のパッケージだけがあり、測位はまだできません。
+
+## 構成
+
+| 場所 | 内容 |
+|---|---|
+| `internal/gtime` | 時刻と時刻系 |
+| `internal/coord` | 座標変換、天球座標系から地球座標系への変換、ジオイド |
+| `internal/mat` | 行列の積、逆行列、最小二乗 |
+| `internal/gnss` | 衛星番号、信号、周波数、観測値、衛星と観測の選択 |
+| `internal/config` | 設定242件の読み書き |
+| `internal/kf` | カルマンフィルタ。使っている状態だけを詰めて持つ |
+| `internal/solution` | 測位解と、位置、NMEA、統計の出力 |
+| `internal/golden` | MALIB の関数から作った正解データを試験で読む |
+| `cmd/kfreplay`、`tools/kfproto` | フィルタの計算を MALIB と比べる道具 |
+
+## 試験
+
+```sh
+go vet ./...
+go test ./...
+```
+
+MALIB との比較には、MALIB の関数を直接呼んで作った正解データを使います。データはリポジトリに含めません。`testdata/golden-func/` に置くか、環境変数 `MALIB_GOLDEN_FUNC` で場所を指定してください。無ければ、比較の試験だけを飛ばします。
+
+## 計算の再現性
+
+行列とフィルタは MALIB と同じ順序で足し合わせ、結果はビット単位で一致します。arm64 などでは Go コンパイラが積と和を1命令にまとめ、最終桁が変わることがあるので、積を `float64()` で囲んで防いでいます。`tools/check-fma.sh` がこれを検査します。三角関数などは C と Go で実装が違うため、最終桁までは一致しません。
+
+## ライセンス
+
+BSD 2条項ライセンスです。MALIB と RTKLIB の著作権表示は [LICENSE](LICENSE) にあります。

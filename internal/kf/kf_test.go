@@ -1,0 +1,258 @@
+package kf
+
+import (
+	"math"
+	"math/rand/v2"
+	"testing"
+
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/golden"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/mat"
+)
+
+func TestFilterGolden(t *testing.T) {
+	golden.Each(t, "filter", func(t *testing.T, in struct {
+		N, M          int
+		X, P, H, V, R golden.Fs
+	}, out struct {
+		Info int
+		X, P golden.Fs
+	}) {
+		n := in.N
+		s := NewState(n)
+		full := in.P.Slice()
+		for i := range n {
+			s.Init(Key(i), 1, 1)
+		}
+		if s.Len() != n {
+			t.Fatal(s.Len())
+		}
+		copy(s.x, in.X.Slice())
+		for j := range n {
+			copy(s.p[j*s.ld:][:n], full[j*n:][:n])
+		}
+		var o Obs
+		diag := true
+		for i := range in.M {
+			var h []Coef
+			for j := range n {
+				if v := float64(in.H[j+i*n]); v != 0 {
+					h = append(h, Coef{Key(j), v})
+				}
+			}
+			o.Add(float64(in.V[i]), float64(in.R[i+i*in.M]), h...)
+			for j := range in.M {
+				diag = diag && (i == j || in.R[i+j*in.M] == 0)
+			}
+		}
+		var cov []float64
+		if !diag {
+			cov = in.R.Slice()
+		}
+		var f Filter
+		err := f.UpdateCov(s, &o, cov)
+		if (err != nil) != (out.Info != 0) {
+			t.Fatalf("err=%v、正解の info=%d", err, out.Info)
+		}
+		x, p := make([]float64, n), make([]float64, n*n)
+		for i := range n {
+			x[i] = s.X(Key(i))
+			for j := range n {
+				p[i+j*n] = s.Cov(Key(i), Key(j))
+			}
+		}
+		golden.Same(t, "x", x, out.X.Slice())
+		golden.Same(t, "P", p, out.P.Slice())
+	})
+}
+
+// dense は、MALIB と同じく全状態を固定の位置に持つ素朴な実装。試験の比較相手。
+type dense struct {
+	n    int
+	x, p []float64
+}
+
+func newDense(n int) *dense { return &dense{n, make([]float64, n), make([]float64, n*n)} }
+
+func (d *dense) init(i int, x, v float64) {
+	d.x[i] = x
+	for j := range d.n {
+		d.p[i+j*d.n], d.p[j+i*d.n] = 0, 0
+	}
+	d.p[i+i*d.n] = v
+}
+
+// update は rtkcmn.c の filter() と filter_() を文字どおり書いたもの。
+func (d *dense) update(h, v, r []float64, m int) error {
+	var ix []int
+	for i := range d.n {
+		if d.x[i] != 0 && d.p[i+i*d.n] > 0 {
+			ix = append(ix, i)
+		}
+	}
+	k := len(ix)
+	x, p, hh := make([]float64, k), make([]float64, k*k), make([]float64, k*m)
+	for i, a := range ix {
+		x[i] = d.x[a]
+		for j, b := range ix {
+			p[i+j*k] = d.p[a+b*d.n]
+		}
+		for j := range m {
+			hh[i+j*k] = h[a+j*d.n]
+		}
+	}
+	f, q, kk := make([]float64, k*m), append([]float64(nil), r...), make([]float64, k*m)
+	ik, pp := mat.Eye(k), make([]float64, k*k)
+	mat.Mul(false, false, k, m, k, 1, p, hh, 0, f)
+	mat.Mul(true, false, m, m, k, 1, hh, f, 1, q)
+	if err := mat.Inverse(q, m, nil); err != nil {
+		return err
+	}
+	mat.Mul(false, false, k, m, m, 1, f, q, 0, kk)
+	mat.Mul(false, false, k, 1, m, 1, kk, v, 1, x)
+	mat.Mul(false, true, k, k, m, -1, kk, hh, 1, ik)
+	mat.Mul(false, false, k, k, k, 1, ik, p, 0, pp)
+	for i, a := range ix {
+		d.x[a] = x[i]
+		for j, b := range ix {
+			d.p[a+b*d.n] = pp[i+j*k]
+		}
+	}
+	return nil
+}
+
+// TestAgainstDense は、状態の増減、分散の追加、フィルタ更新を乱数で繰り返し、
+// 詰めた持ち方が固定の持ち方とビット単位で一致することを確かめる。
+func TestAgainstDense(t *testing.T) {
+	const n = 40
+	rng := rand.New(rand.NewPCG(1, 2))
+	s, d := NewState(n), newDense(n)
+	var o Obs
+	var f Filter
+	same := func(step int) {
+		t.Helper()
+		for i := range n {
+			if s.X(Key(i)) != d.x[i] {
+				t.Fatalf("%d 回目: x[%d] = %v、正解は %v", step, i, s.X(Key(i)), d.x[i])
+			}
+			for j := range n {
+				if a, b := s.Cov(Key(i), Key(j)), d.p[i+j*n]; a != b {
+					t.Fatalf("%d 回目: P[%d,%d] = %v、正解は %v", step, i, j, a, b)
+				}
+			}
+		}
+	}
+	for step := range 3000 {
+		i := rng.IntN(n)
+		switch op := rng.IntN(12); {
+		case op < 4:
+			x, v := rng.NormFloat64()*10, rng.Float64()*100+0.1
+			s.Init(Key(i), x, v)
+			d.init(i, x, v)
+		case op < 5: // MALIB は initx(0,0) で状態を消す
+			s.Drop(Key(i))
+			d.init(i, 0, 0)
+		case op < 6:
+			s.Init(Key(i), 0, 0)
+			d.init(i, 0, 0)
+		case op < 7: // 値だけ 0 にした状態は、分散を保ったまま更新から外れる
+			if s.Has(Key(i)) {
+				x := float64(rng.IntN(2)) * rng.NormFloat64()
+				s.Set(Key(i), x)
+				d.x[i] = x
+			}
+		case op < 9:
+			if s.Has(Key(i)) {
+				q := rng.Float64()
+				s.AddVar(Key(i), q)
+				d.p[i+i*n] += q
+			}
+		default:
+			m := 1 + rng.IntN(12)
+			h, v, r := make([]float64, n*m), make([]float64, m), make([]float64, m*m)
+			o.Reset()
+			full := rng.IntN(2) == 0
+			for a := range m {
+				var row []Coef
+				for range 1 + rng.IntN(5) {
+					j := rng.IntN(n)
+					if h[j+a*n] == 0 {
+						h[j+a*n] = rng.NormFloat64()
+						row = append(row, Coef{Key(j), h[j+a*n]})
+					}
+				}
+				v[a] = rng.NormFloat64()
+				r[a+a*m] = 1 + rng.Float64()
+				o.Add(v[a], r[a+a*m], row...)
+				for b := range a {
+					if full {
+						r[a+b*m] = 0.05 * rng.Float64()
+						r[b+a*m] = r[a+b*m]
+					}
+				}
+			}
+			var cov []float64
+			if full {
+				cov = r
+			}
+			e1, e2 := f.UpdateCov(s, &o, cov), d.update(h, v, r, m)
+			if (e1 != nil) != (e2 != nil) {
+				t.Fatalf("%d 回目: %v / %v", step, e1, e2)
+			}
+		}
+		if step%10 == 0 {
+			same(step)
+		}
+	}
+	same(3000)
+	c := NewState(n)
+	c.CopyFrom(s)
+	if c.Hash() != s.Hash() || c.Len() != s.Len() {
+		t.Error("複製が元と違います")
+	}
+	c.Init(3, 5, 5)
+	c.AddVar(3, 1)
+	if s.Cov(3, 3) == 6 {
+		t.Error("複製の変更が元に及んでいます")
+	}
+}
+
+func TestKeysSorted(t *testing.T) {
+	s := NewState(10)
+	for _, k := range []Key{7, 2, 9, 0, 5} {
+		s.Init(k, float64(k)+1, 1)
+	}
+	s.Drop(2)
+	s.Drop(2)
+	want := []Key{0, 5, 7, 9}
+	for i, k := range s.Keys() {
+		if len(s.Keys()) != 4 || k != want[i] || s.X(k) != float64(k)+1 {
+			t.Fatalf("%v", s.Keys())
+		}
+	}
+	if s.Has(2) || s.X(2) != 0 || s.Var(2) != 0 {
+		t.Error("消した状態が残っています")
+	}
+}
+
+func TestUpdateSingular(t *testing.T) {
+	s := NewState(2)
+	s.Init(0, 1, 1)
+	h := s.Hash()
+	var o Obs
+	o.Add(1, 0) // 計画行列が 0 で分散も 0
+	var f Filter
+	if err := f.Update(s, &o); err == nil {
+		t.Error("特異な更新が成功しています")
+	}
+	if s.Hash() != h {
+		t.Error("失敗した更新で状態が変わっています")
+	}
+}
+
+func TestUpdateNaN(t *testing.T) {
+	s := NewState(1)
+	s.Init(0, math.NaN(), 1)
+	if s.X(0) == s.X(0) {
+		t.Error("NaN は NaN のまま持つ")
+	}
+}
