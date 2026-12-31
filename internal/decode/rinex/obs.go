@@ -3,6 +3,7 @@ package rinex
 import (
 	"strings"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/column"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 )
@@ -15,8 +16,8 @@ const (
 	strength
 )
 
-// column は、観測の1つの欄の行き先。
-type column struct {
+// dataColumn は、観測の1つの欄の行き先。
+type dataColumn struct {
 	kind     int
 	code     gnss.Code
 	band     int     // 周波数の番号。無い周波数は -1
@@ -27,10 +28,10 @@ type column struct {
 
 // columns は、観測コードの並びから、欄ごとの行き先を決める。周波数ごとに最も優先する
 // 信号を先頭の NumFreq 個に置き、残りの信号を後ろに詰める。
-func columns(sys gnss.System, types []string, opt string) []column {
-	cols := make([]column, len(types))
+func columns(sys gnss.System, types []string, opt string) []dataColumn {
+	cols := make([]dataColumn, len(types))
 	for i, t := range types {
-		c := column{pos: -1, band: -1}
+		c := dataColumn{pos: -1, band: -1}
 		if t != "" {
 			c.kind = max(strings.IndexByte("CLDS", t[0]), 0)
 			c.code = gnss.ParseCode(t[1:])
@@ -86,7 +87,7 @@ func phaseShift(sys gnss.System, c gnss.Code, opt string) float64 {
 		if !ok {
 			return shift
 		}
-		if v, ok := parseFloat([]byte(rest)); ok {
+		if v, ok := column.ParseFloat([]byte(rest)); ok {
 			shift = v
 		}
 		opt = rest
@@ -96,7 +97,7 @@ func phaseShift(sys gnss.System, c gnss.Code, opt string) float64 {
 // observations は観測ファイルの本文を読む。
 func (d *decoder) observations() {
 	var (
-		cols  [len(sysLetters)][]column
+		cols  [len(sysLetters)][]dataColumn
 		slips [gnss.MaxSat + 1][gnss.NumSignals]bool // 間引いたエポックで起きたスリップ
 		vals  []float64
 		llis  []gnss.LLI
@@ -136,7 +137,7 @@ func (d *decoder) observations() {
 				if d.ver < 300 {
 					sat = ep.sats[i]
 				} else {
-					sat, _ = gnss.ParseSat(string(field(b, 0, 3)))
+					sat, _ = gnss.ParseSat(string(column.Bytes(b, 0, 3)))
 				}
 				o := gnss.Observation{Time: ep.time, Sat: sat, Rcv: d.opt.Receiver}
 				c := cols[systemIndex(sat.System())]
@@ -183,9 +184,9 @@ type obsEpoch struct {
 // obsEpoch はエポックの行を読む。
 func (d *decoder) obsEpoch(b []byte) (ep obsEpoch, ok bool) {
 	if d.ver < 300 {
-		ep.n, ep.flag = integer(b, 29, 3), integer(b, 28, 1)
+		ep.n, ep.flag = column.Int(b, 29, 3), column.Int(b, 28, 1)
 	} else {
-		ep.n, ep.flag = integer(b, 32, 3), integer(b, 31, 1)
+		ep.n, ep.flag = column.Int(b, 32, 3), column.Int(b, 31, 1)
 	}
 	if ep.n <= 0 {
 		return ep, false
@@ -197,8 +198,8 @@ func (d *decoder) obsEpoch(b []byte) (ep obsEpoch, ok bool) {
 		if b[0] != '>' {
 			return ep, false
 		}
-		ep.time, ok = epoch(b, 1, 28)
-	} else if ep.time, ok = epoch(b, 0, 26); ok {
+		ep.time, ok = column.Epoch(b, 1, 28)
+	} else if ep.time, ok = column.Epoch(b, 0, 26); ok {
 		ep.sats = make([]gnss.Sat, ep.n)
 		for i, j := 0, 32; i < ep.n; i, j = i+1, j+3 {
 			if j >= 68 {
@@ -208,7 +209,7 @@ func (d *decoder) obsEpoch(b []byte) (ep obsEpoch, ok bool) {
 				}
 				j = 32
 			}
-			ep.sats[i], _ = gnss.ParseSat(string(field(b, j, 3)))
+			ep.sats[i], _ = gnss.ParseSat(string(column.Bytes(b, j, 3)))
 		}
 	}
 	if ok && d.scale == utcTime {
@@ -227,7 +228,7 @@ func (d *decoder) skipLines(types int) {
 }
 
 // obsRecord は1衛星の記録を読む。版2では続きの行も読む。
-func (d *decoder) obsRecord(b []byte, cols []column, vals *[]float64, llis *[]gnss.LLI) {
+func (d *decoder) obsRecord(b []byte, cols []dataColumn, vals *[]float64, llis *[]gnss.LLI) {
 	v, l := (*vals)[:0], (*llis)[:0]
 	j := 3
 	if d.ver < 300 {
@@ -244,19 +245,19 @@ func (d *decoder) obsRecord(b []byte, cols []column, vals *[]float64, llis *[]gn
 			}
 			j = 0
 		}
-		x := num(b, j, 14)
+		x := column.Float(b, j, 14)
 		if x != 0 {
 			x += cols[i].shift
 		}
 		v = append(v, x)
-		l = append(l, gnss.LLI(integer(b, j+14, 1))&(gnss.LLISlip|gnss.LLIHalfCycle))
+		l = append(l, gnss.LLI(column.Int(b, j+14, 1))&(gnss.LLISlip|gnss.LLIHalfCycle))
 		j += 16
 	}
 	*vals, *llis = v, l
 }
 
 // fill は、読んだ値を観測の信号に振り分ける。
-func fill(o *gnss.Observation, cols []column, vals []float64, llis []gnss.LLI, ver int) {
+func fill(o *gnss.Observation, cols []dataColumn, vals []float64, llis []gnss.LLI, ver int) {
 	var posBuf [maxTypes + 1]int
 	pos := posBuf[:len(cols)]
 	for i, c := range cols {
@@ -295,7 +296,7 @@ func fill(o *gnss.Observation, cols []column, vals []float64, llis []gnss.LLI, v
 //
 // MALIB と同じく、先頭の2つの擬似距離だけを比べる。対応する信号の無い欄(GPS の C7 など)
 // も第1周波数に数えるため、C1 と P1 の間にその欄があると、優先度によらず P1 が残る。
-func selectPair(cols []column, vals []float64, pos []int, f int) {
+func selectPair(cols []dataColumn, vals []float64, pos []int, f int) {
 	a, b := -1, -1
 	for i, c := range cols {
 		if c.kind != pseudorange || c.band != f {

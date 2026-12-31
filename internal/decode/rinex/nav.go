@@ -3,6 +3,7 @@ package rinex
 import (
 	"math"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/column"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
@@ -21,7 +22,7 @@ func (d *decoder) navigation() {
 	values := func(b []byte, at, count int) {
 		for k := range count {
 			if n < len(data) {
-				data[n] = num(b, at+19*k, 19)
+				data[n] = column.Float(b, at+19*k, 19)
 				n++
 			}
 		}
@@ -60,7 +61,7 @@ func (d *decoder) navigation() {
 		}
 		if n == 0 {
 			sat = d.navSat(b)
-			if toc, ok = epoch(b, at, 19); !ok {
+			if toc, ok = column.Epoch(b, at, 19); !ok {
 				continue
 			}
 			values(b, at+19, 3)
@@ -76,7 +77,7 @@ func (d *decoder) navigation() {
 // navSat は、暦の1行目から衛星を読む。版3以降では、続く行の数を決める系も更新する。
 func (d *decoder) navSat(b []byte) gnss.Sat {
 	if d.ver >= 300 || d.sys == gnss.Galileo || d.sys == gnss.QZSS {
-		sat, _ := gnss.ParseSat(string(field(b, 0, 3)))
+		sat, _ := gnss.ParseSat(string(column.Bytes(b, 0, 3)))
 		if d.ver >= 300 {
 			if d.sys = sat.System(); d.sys == gnss.NoSystem {
 				d.sys = gnss.GPS
@@ -89,7 +90,7 @@ func (d *decoder) navSat(b []byte) gnss.Sat {
 		}
 		return sat
 	}
-	prn := integer(b, 0, 2)
+	prn := column.Int(b, 0, 2)
 	switch {
 	case d.sys == gnss.SBAS:
 		return gnss.NewSat(gnss.SBAS, prn+100)
@@ -150,7 +151,7 @@ func ephemeris(sat gnss.Sat, toc gtime.Time, v []float64) navstore.Ephemeris {
 		A: float64(v[10] * v[10]), E: v[8], I0: v[15], OMG0: v[13], Omega: v[17], M0: v[6],
 		DeltaN: v[5], OMGDot: v[18], IDot: v[19],
 		Crc: v[16], Crs: v[4], Cuc: v[7], Cus: v[9], Cic: v[12], Cis: v[14],
-		IODE: toInt(v[3]), Toes: v[11], Week: toInt(v[21]), SVH: toInt(v[24]),
+		IODE: column.ToInt(v[3]), Toes: v[11], Week: column.ToInt(v[21]), SVH: column.ToInt(v[24]),
 	}
 	e.TGD[0] = v[25]
 	at := func(tow float64) gtime.Time { return adjust(gtime.FromGPS(e.Week, tow), toc, week) }
@@ -158,7 +159,7 @@ func ephemeris(sat gnss.Sat, toc gtime.Time, v []float64) navstore.Ephemeris {
 	e.SVA = navstore.URAIndex(v[23])
 	switch sat.System() {
 	case gnss.GPS, gnss.QZSS:
-		e.IODC, e.Code, e.Flag = toInt(v[26]), toInt(v[20]), toInt(v[22])
+		e.IODC, e.Code, e.Flag = column.ToInt(v[26]), column.ToInt(v[20]), column.ToInt(v[22])
 		e.Fit = v[28]
 		if sat.System() == gnss.QZSS { // 0 は2時間、1 はそれより長い
 			e.Fit = 2
@@ -167,12 +168,12 @@ func ephemeris(sat gnss.Sat, toc gtime.Time, v []float64) navstore.Ephemeris {
 			}
 		}
 	case gnss.Galileo:
-		e.Code, e.SVA, e.TGD[1] = toInt(v[20]), navstore.SISAIndex(v[23]), v[26]
+		e.Code, e.SVA, e.TGD[1] = column.ToInt(v[20]), navstore.SISAIndex(v[23]), v[26]
 		if e.Code&5 == 0 { // E1-B も E5b-I も含まない
 			e.Type = 1
 		}
 	case gnss.BeiDou:
-		e.IODC, e.TGD[1] = toInt(v[28]), v[26]
+		e.IODC, e.TGD[1] = column.ToInt(v[28]), v[26]
 		e.Toc = gtime.BDTToGPS(toc)
 		at := func(tow float64) gtime.Time {
 			return adjust(gtime.BDTToGPS(gtime.FromBeiDou(e.Week, tow)), toc, week)
@@ -196,12 +197,12 @@ func gloEphemeris(ver int, sat gnss.Sat, toc gtime.Time, v []float64) navstore.G
 	g := navstore.GLOEphemeris{
 		Sat: sat, Toe: gtime.UTCToGPS(toc), Tof: gtime.UTCToGPS(tof),
 		IODE: int(math.Mod(tow+10800, day)/900 + 0.5),
-		TauN: -v[0], GammaN: v[1], SVH: toInt(v[6]), FCN: toInt(v[10]), Age: toInt(v[14]),
+		TauN: -v[0], GammaN: v[1], SVH: column.ToInt(v[6]), FCN: column.ToInt(v[10]), Age: column.ToInt(v[14]),
 	}
 	motion(v, &g.Pos, &g.Vel, &g.Acc)
 	if ver >= 305 {
-		g.Flags, g.DTauN, g.SVA = toInt(v[15]), v[16], toInt(v[17])
-		g.SVH |= toInt(v[18]) << 1
+		g.Flags, g.DTauN, g.SVA = column.ToInt(v[15]), v[16], column.ToInt(v[17])
+		g.SVH |= column.ToInt(v[18]) << 1
 	}
 	if g.FCN > 128 { // 負の番号に 256 を足して書く受信機がある
 		g.FCN -= 256
@@ -213,7 +214,7 @@ func sbasEphemeris(sat gnss.Sat, toc gtime.Time, v []float64) navstore.SBASEphem
 	w, _ := toc.GPS()
 	s := navstore.SBASEphemeris{
 		Sat: sat, T0: toc, Tof: adjust(gtime.FromGPS(w, v[2]), toc, week),
-		Af0: v[0], Af1: v[1], SVH: toInt(v[6]), SVA: navstore.URAIndex(v[10]),
+		Af0: v[0], Af1: v[1], SVH: column.ToInt(v[6]), SVA: navstore.URAIndex(v[10]),
 	}
 	motion(v, &s.Pos, &s.Vel, &s.Acc)
 	return s
@@ -247,7 +248,7 @@ var recordTypes = map[string]gnss.System{
 
 // parseRecordType は "> EPH G01 LNAV" のような行を読む。
 func parseRecordType(b []byte) recordType {
-	class, letter, msg := text(b, 2, 3), text(b, 6, 1), text(b, 10, 4)
+	class, letter, msg := column.Text(b, 2, 3), column.Text(b, 6, 1), column.Text(b, 10, 4)
 	if sys, ok := recordTypes[class+" "+letter+" "+msg]; ok {
 		return recordType{class: class, sys: sys}
 	}
@@ -258,8 +259,8 @@ func parseRecordType(b []byte) recordType {
 func (d *decoder) systemTime(b []byte, r *recordType) {
 	if r.key == "" {
 		var ok bool
-		if r.time, ok = epoch(b, 4, 19); ok {
-			r.key = string(field(b, 24, 4))
+		if r.time, ok = column.Epoch(b, 4, 19); ok {
+			r.key = string(column.Bytes(b, 24, 4))
 		} else {
 			r.class = ""
 		}
@@ -267,7 +268,7 @@ func (d *decoder) systemTime(b []byte, r *recordType) {
 	}
 	key := r.key
 	r.class = ""
-	tow, a0, a1, a2 := num(b, 4, 19), num(b, 23, 19), num(b, 42, 19), num(b, 61, 19)
+	tow, a0, a1, a2 := column.Float(b, 4, 19), column.Float(b, 23, 19), column.Float(b, 42, 19), column.Float(b, 61, 19)
 	u := &d.out.Nav.Params.UTC
 	switch key {
 	case "GLUT":
@@ -323,8 +324,8 @@ func (d *decoder) clocks() {
 		if len(b) < epochAt || b[0] != 'A' || b[1] != 'S' {
 			continue
 		}
-		t, ok := epoch(b, epochAt, 26)
-		sat, err := gnss.ParseSat(string(field(b, 3, 4)))
+		t, ok := column.Epoch(b, epochAt, 26)
+		sat, err := gnss.ParseSat(string(column.Bytes(b, 3, 4)))
 		if !ok || err != nil || !d.mask.Has(sat.System()) {
 			continue
 		}
@@ -333,6 +334,6 @@ func (d *decoder) clocks() {
 			*c = append(*c, Clock{Time: t})
 		}
 		last := &(*c)[len(*c)-1]
-		last.Bias[sat], last.Sigma[sat] = num(b, valueAt, 19), float32(num(b, valueAt+20, 19))
+		last.Bias[sat], last.Sigma[sat] = column.Float(b, valueAt, 19), float32(column.Float(b, valueAt+20, 19))
 	}
 }

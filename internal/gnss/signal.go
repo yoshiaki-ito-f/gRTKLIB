@@ -173,11 +173,16 @@ func AntennaIndex(sys System, idx int) int {
 // Frequency は搬送波の周波数(Hz)を返す。fcn は GLONASS のチャンネル番号
 // (-7〜6)で、他の系では使わない。求められなければ 0。
 func Frequency(sys System, c Code, fcn int) float64 {
-	i := BandIndex(sys, c.Band())
-	if i < 0 {
+	return BandFrequency(sys, BandIndex(sys, c.Band()), fcn)
+}
+
+// BandFrequency は、系の中での周波数の番号 i(0:第1周波数…)から、Frequency と同じ値を返す。
+func BandFrequency(sys System, i, fcn int) float64 {
+	b := bandsOf(sys)
+	if i < 0 || i >= len(b) {
 		return 0
 	}
-	f := bandsOf(sys)[i].freq
+	f := b[i].freq
 	if sys == GLONASS {
 		if fcn < MinGLOFCN || fcn > MaxGLOFCN {
 			return 0

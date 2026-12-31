@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"strings"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
@@ -28,11 +27,7 @@ type Options struct {
 }
 
 // Clock は、時計ファイルの1つの時刻の値。
-type Clock struct {
-	Time  gtime.Time
-	Bias  [gnss.MaxSat + 1]float64 // 衛星時計(s)。0 は値なし
-	Sigma [gnss.MaxSat + 1]float32
-}
+type Clock = navstore.PreciseClock
 
 // Data は、読んだ内容。Read を繰り返すと、後ろに加わる。
 type Data struct {
@@ -172,36 +167,4 @@ func (l *lines) next() ([]byte, bool) {
 		b = b[:len(b)-1]
 	}
 	return b, true
-}
-
-// field は、行の i 文字目から n 文字を返す。行が短ければ、あるところまで。
-func field(b []byte, i, n int) []byte {
-	if i >= len(b) {
-		return nil
-	}
-	return b[i:min(i+n, len(b))]
-}
-
-func text(b []byte, i, n int) string { return strings.TrimRight(string(field(b, i, n)), " ") }
-
-// num は欄を実数として読む。読めなければ 0。
-func num(b []byte, i, n int) float64 {
-	v, _ := parseFloat(field(b, i, n))
-	return v
-}
-
-func integer(b []byte, i, n int) int { return toInt(num(b, i, n)) }
-
-// toInt は 0 に近い側に丸める。int32 に収まらない値は 0 とする。
-func toInt(v float64) int {
-	if !(math.Abs(v) < 1<<31) {
-		return 0
-	}
-	return int(v)
-}
-
-// epoch は「年 月 日 時 分 秒」を読む。
-func epoch(b []byte, i, n int) (gtime.Time, bool) {
-	t, err := gtime.ParseCalendar(string(field(b, i, n)))
-	return t, err == nil
 }
