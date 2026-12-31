@@ -162,3 +162,63 @@ func (d *Dump) Params(p *navstore.Params) {
 	d.reals("utc_gps", p.UTC.GPS[:8]...)
 	d.WriteString("}\n")
 }
+
+// SSR は軌道、時計、バイアスの補正を書く。
+func (d *Dump) SSR(sat gnss.Sat, s *navstore.SSR) {
+	fmt.Fprintf(d, `{"type":"ssr","sat":"%s","t0":[`, sat)
+	for i, t := range s.Time {
+		if i > 0 {
+			d.WriteByte(',')
+		}
+		fmt.Fprintf(d, `[%d,"%s"]`, t.Sec, hex(t.Frac))
+	}
+	d.WriteString("]")
+	d.reals("udi", s.Interval[:]...)
+	refd := 0
+	if s.RegionalDatum {
+		refd = 1
+	}
+	fmt.Fprintf(d, `,"iod":[%d,%d,%d,%d,%d,%d],"iode":%d,"iodcrc":%d,"ura":%d,"refd":%d,"vendor":%d`,
+		s.IOD[0], s.IOD[1], s.IOD[2], s.IOD[3], s.IOD[4], s.IOD[5], s.IODE, s.IODCRC, s.URA, refd, s.Vendor)
+	d.reals("deph", s.Orbit[:]...)
+	d.reals("ddeph", s.OrbitRate[:]...)
+	d.reals("dclk", s.Clock[:]...)
+	d.reals("hrclk", s.HighRateClock)
+	d.WriteString(`,"bias":[`)
+	sep := ""
+	bit := map[bool]int{true: 1}
+	for c := gnss.Code(1); c <= gnss.MaxCode; c++ {
+		b := &s.Bias[c]
+		if !b.HasCode && !b.HasPhase {
+			continue
+		}
+		fmt.Fprintf(d, `%s{"code":"%s","vc":%d,"vp":%d,"cb":"%s","pb":"%s","std":"%s","disc":%d}`, sep, c,
+			bit[b.HasCode], bit[b.HasPhase], hex(float64(b.Code)), hex(b.Phase), hex(float64(b.PhaseStd)), b.Discontinuity)
+		sep = ","
+	}
+	d.WriteString("]}\n")
+}
+
+// Region は広域電離層補正を書く。
+func (d *Dump) Region(r *navstore.Region) {
+	bit := map[bool]int{true: 1}
+	fmt.Fprintf(d, `{"type":"region","rid":%d,"alert":%d,"narea":%d}`+"\n", r.ID, bit[r.Alert], r.NumAreas)
+	for i, a := range r.Areas {
+		if a == nil || !a.Valid {
+			continue
+		}
+		fmt.Fprintf(d, `{"type":"area","rid":%d,"area":%d,"sid":%d,"stec":%d`, r.ID, i, bit[a.Circle], a.Type)
+		d.reals("ref", a.Ref[:]...)
+		d.reals("span", a.Span[:]...)
+		d.WriteString("}\n")
+		for _, s := range a.Sats {
+			fmt.Fprintf(d, `{"type":"stec","rid":%d,"area":%d,"sat":"%s","sqi":%d`, r.ID, i, s.Sat, s.SQI)
+			d.time("t0", s.Time)
+			d.reals("coef", s.Coef[:]...)
+			d.WriteString("}\n")
+		}
+	}
+}
+
+// Return は、観測、暦、補正以外の解読器の戻り値を書く。
+func (d *Dump) Return(v int) { fmt.Fprintf(d, `{"type":"ret","ret":%d}`+"\n", v) }
