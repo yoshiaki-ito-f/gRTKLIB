@@ -112,3 +112,25 @@ func TestPreciseSort(t *testing.T) {
 		t.Errorf("%d 時刻、%v", len(p.Clocks), p.Clocks[0].Bias[:3])
 	}
 }
+
+func TestBroadcastSpan(t *testing.T) {
+	toe := gtime.Date(2026, 8, 5, 12, 0, 0)
+	var b Broadcast
+	if _, _, ok := b.Span(gnss.GPS | gnss.Galileo); ok {
+		t.Error("空の暦に期間があります")
+	}
+	b.Eph = []Ephemeris{{Sat: gnss.NewSat(gnss.Galileo, 1), Toe: toe}, {Sat: gnss.NewSat(gnss.GPS, 1), Toe: toe.Add(3600)}, {Sat: gnss.NewSat(gnss.GPS, 2)}}
+	b.GLO = []GLOEphemeris{{Sat: gnss.NewSat(gnss.GLONASS, 1), Toe: toe.Add(-3600)}}
+	for _, c := range []struct {
+		sys         gnss.System
+		first, last float64
+	}{{gnss.GPS, 3600 - 7201, 3600 + 7201}, {gnss.Galileo, 0, 14400}, {gnss.GPS | gnss.Galileo | gnss.GLONASS, -5400, 14400}} {
+		first, last, ok := b.Span(c.sys)
+		if !ok || first.Sub(toe) != c.first || last.Sub(toe) != c.last {
+			t.Errorf("%v: %v - %v、%v", c.sys, first.Format(0), last.Format(0), ok)
+		}
+	}
+	if _, _, ok := b.Span(gnss.BeiDou); ok {
+		t.Error("無い系に期間があります")
+	}
+}

@@ -10,11 +10,13 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
 )
 
+// MaxAgePrecise は、精密暦と精密時計を、値のある期間の外で使ってよい時間(s)。
+const MaxAgePrecise = 900.0
+
 const (
-	numInterp      = 11    // 軌道の補間に使う点の数
-	maxAgePrecise  = 900.0 // 精密暦の範囲の外で使ってよい時間(s)
-	clockExtraStd  = 1e-3  // 最も近い時計の値から1秒離れるごとの誤差(m/s)
-	orbitExtraStd2 = 5e-7  // 範囲の外の軌道の誤差(m/s²)
+	numInterp      = 11   // 軌道の補間に使う点の数
+	clockExtraStd  = 1e-3 // 最も近い時計の値から1秒離れるごとの誤差(m/s)
+	orbitExtraStd2 = 5e-7 // 範囲の外の軌道の誤差(m/s²)
 )
 
 // precise は、精密暦と精密時計による状態を求める。
@@ -65,7 +67,7 @@ func bracket(n int, t gtime.Time, time func(int) gtime.Time) int {
 }
 
 func outside(t, first, last gtime.Time) bool {
-	return t.Sub(first) < -maxAgePrecise || t.Sub(last) > maxAgePrecise
+	return t.Sub(first) < -MaxAgePrecise || t.Sub(last) > MaxAgePrecise
 }
 
 func interpolateOrbit(t gtime.Time, s gnss.Sat, o []navstore.PreciseOrbit) (r coord.ECEF, clk, vr, vc float64, ok bool) {
