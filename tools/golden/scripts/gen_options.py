@@ -54,7 +54,7 @@ UNUSED = {'stats-stdclko': 'v1.3.0では読み込むだけで、計算に使わ�
           'file-solstatfile': 'v1.3.0では読み込むだけで、使われない'}
 NOTES = {
  'pos2-maxbiasdt': '【不具合】MALIBの表は整数、格納先はdouble。600と書いても約3e-321秒になり、事実上つねに0として働く。Go版は実数の秒として読む。正解データでは既定の0から変えない',
- 'pos2-maskobj': '【不具合】格納先が4バイトで長さを調べない。4文字以上で隣のpos1-snrwthresを壊す。使える文字はS、T、V、X。Go版は最大4文字とし、それ以外の文字は警告する',
+ 'pos2-maskobj': '【不具合】格納先が4バイトで長さを調べない。8文字以上で隣のpos1-snrwthresを壊す(4〜7文字は構造体のすき間に収まる)。使える文字はS、T、V、X。Go版は最大4文字とし、それ以外の文字は警告する',
  'pos1-navsys': 'ビット和の10進数で書く。0にするとrnx2rtkpは5(gps+glo)に置き換える',
  'pos2-arsys': 'ビット和の10進数で書く',
  'console-solflag': 'ビット和の10進数で書く(1:std、2:age/ratio/ns)',

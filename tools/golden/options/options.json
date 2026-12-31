@@ -5160,7 +5160,7 @@
    "malib_bug": true,
    "c_target": "prcopt.maskobj",
    "c_type": "string",
-   "note": "【不具合】格納先が4バイトで長さを調べない。4文字以上で隣のpos1-snrwthresを壊す。使える文字はS、T、V、X。Go版は最大4文字とし、それ以外の文字は警告する"
+   "note": "【不具合】格納先が4バイトで長さを調べない。8文字以上で隣のpos1-snrwthresを壊す(4〜7文字は構造体のすき間に収まる)。使える文字はS、T、V、X。Go版は最大4文字とし、それ以外の文字は警告する"
   },
   {
    "name": "pos2-insreset",
