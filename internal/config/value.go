@@ -103,7 +103,7 @@ func setString(v reflect.Value, it *Item, s string) error {
 	limit := it.MaxBytes
 	var err error
 	if it.Name == "pos2-maskobj" {
-		// MALIB は4文字目で隣の設定を壊すが、Go版では4種類すべてを指定できる。
+		// MALIB は長さを調べない(8文字以上で隣の設定を壊す)。Go版は4種類すべてを書ける4文字までとする。
 		limit = 4
 		if i := strings.IndexFunc(s, func(r rune) bool { return !strings.ContainsRune("STVX", r) }); i >= 0 {
 			err = warnOnly{fmt.Sprintf("S、T、V、X 以外の文字があります: %q", s)}
