@@ -137,3 +137,37 @@ func SISAIndex(v float64) int {
 	}
 	return int(float64(int(v-2))/0.16 + 100)
 }
+
+// Span は、系 systems の放送暦を使える期間を返す。暦が無ければ ok は false。
+func (b *Broadcast) Span(systems gnss.System) (first, last gtime.Time, ok bool) {
+	add := func(s gnss.Sat, toe gtime.Time, before, after float64) {
+		if !systems.Has(s.System()) || toe.IsZero() {
+			return
+		}
+		a, z := toe.Add(-before), toe.Add(after)
+		if !ok || a.Sub(first) < 0 {
+			first = a
+		}
+		if !ok || z.Sub(last) > 0 {
+			last = z
+		}
+		ok = true
+	}
+	for i := range b.Eph {
+		switch e := &b.Eph[i]; e.Sat.System() {
+		case gnss.Galileo: // 基準時刻より後だけで使う
+			add(e.Sat, e.Toe, 0, maxAgeGAL)
+		case gnss.BeiDou:
+			add(e.Sat, e.Toe, maxAgeBDS, maxAgeBDS)
+		default:
+			add(e.Sat, e.Toe, maxAgeGPS, maxAgeGPS)
+		}
+	}
+	for i := range b.GLO {
+		add(b.GLO[i].Sat, b.GLO[i].Toe, maxAgeGLO, maxAgeGLO)
+	}
+	for i := range b.SBAS {
+		add(b.SBAS[i].Sat, b.SBAS[i].T0, maxAgeSBAS, maxAgeSBAS)
+	}
+	return first, last, ok
+}
