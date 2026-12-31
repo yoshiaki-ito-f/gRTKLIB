@@ -1,0 +1,151 @@
+{
+ "comment": "検証用データの取得元。データ自体はリポジトリに含めない(設計書13章)",
+ "download": [
+  {
+   "path": "daily/BRD400DLR_S_20262170000_01D_MN.rnx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/BRD400DLR_S_20262170000_01D_MN.rnx.gz",
+   "size": 1783317,
+   "sha256": "fed602bd998a4aaa44b0a708a36e98c3efc05648ee07c9ec8ad743324c1280df"
+  },
+  {
+   "path": "daily/BRDC00IGS_R_20262170000_01D_MN.rnx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/BRDC00IGS_R_20262170000_01D_MN.rnx.gz",
+   "size": 1255113,
+   "sha256": "ada2db822dd62d6430d64db183dd86302635837c8037224f4d38f34d850f7578"
+  },
+  {
+   "path": "daily/DAE200KOR_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/DAE200KOR_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 4453053,
+   "sha256": "cdfed2285fe9d1725ea0fa14c2749aa093efbc355695ecc122eba5c0e5a05961"
+  },
+  {
+   "path": "daily/DAEJ00KOR_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/DAEJ00KOR_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 2013046,
+   "sha256": "8784a3387e5413fc66ab07ffbcdc2c8566421ebf9c2d2aa0c8d472691585f47a"
+  },
+  {
+   "path": "daily/GODE00USA_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/GODE00USA_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 2984249,
+   "sha256": "f8d2501b84ac0c5573d741ac4fedcb210bd6fbb415ac2f5eee51bb55668b0167"
+  },
+  {
+   "path": "daily/GODN00USA_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/GODN00USA_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 1315356,
+   "sha256": "f923e9bdbd0cb46b8fe0470d6693503b2a542c6ab3b19aaccc4e1be1323bce17"
+  },
+  {
+   "path": "daily/MIZU00JPN_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/MIZU00JPN_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 6302445,
+   "sha256": "2c042d0aa745da69b5e8b67f6cc9b3474f6984c385883046b3008735397983d1"
+  },
+  {
+   "path": "daily/STR100AUS_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/STR100AUS_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 6046421,
+   "sha256": "2e73c16446c777b5dc7a9307ae7fd7e348739f3e8e64a1a5179dac6fa6a12f3e"
+  },
+  {
+   "path": "daily/STR200AUS_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/STR200AUS_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 3915523,
+   "sha256": "fe88aefff6b72d304aa1dc64396e09e4148f1c00e9cc80c132f5b39146516364"
+  },
+  {
+   "path": "daily/TID100AUS_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/TID100AUS_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 5377514,
+   "sha256": "75bb62f251b3558d4d0207fae2522ad9ff207f8c1d1c61bdc194c08e7cb1046b"
+  },
+  {
+   "path": "daily/TKBG00JPN_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/TKBG00JPN_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 2757363,
+   "sha256": "0471cdb2aa2da74160caff08eec0279de770dadcc7f206a325528c5bde7cc6e6"
+  },
+  {
+   "path": "daily/TSKB00JPN_R_20262170000_01D_30S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/daily/2026/217/TSKB00JPN_R_20262170000_01D_30S_MO.crx.gz",
+   "size": 1453035,
+   "sha256": "ee7c8c857164f0cba5c25fef04fffe18b7369cb8db1385594f5f8293fc16f52d"
+  },
+  {
+   "path": "highrate/STR100AUS_S_20262170000_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR100AUS_S_20262170000_15M_01S_MO.crx.gz",
+   "size": 1520293,
+   "sha256": "63005adc3f06bdbddd591d8ccc916445c1026fe26d18b79206f845dcaa67ab0f"
+  },
+  {
+   "path": "highrate/STR100AUS_S_20262170015_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR100AUS_S_20262170015_15M_01S_MO.crx.gz",
+   "size": 1564174,
+   "sha256": "f7492a5295eb7c5d642ded3468b80778c40276fdb28c7f793b5d14193b6e4a75"
+  },
+  {
+   "path": "highrate/STR100AUS_S_20262170030_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR100AUS_S_20262170030_15M_01S_MO.crx.gz",
+   "size": 1596899,
+   "sha256": "3a79cd3c005962c9d078bda663ac23fa2eb39450506b225eea826755e2b02c84"
+  },
+  {
+   "path": "highrate/STR100AUS_S_20262170045_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR100AUS_S_20262170045_15M_01S_MO.crx.gz",
+   "size": 1507854,
+   "sha256": "60fe46025cc3a6bc6c0ed820d2247681b712727ecc30e49cec687f901b4f7769"
+  },
+  {
+   "path": "highrate/STR200AUS_S_20262170000_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR200AUS_S_20262170000_15M_01S_MO.crx.gz",
+   "size": 1056050,
+   "sha256": "8a743c00d016111f87e9134e62789746249f8f89853894ec2607d93f7177fb3a"
+  },
+  {
+   "path": "highrate/STR200AUS_S_20262170015_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR200AUS_S_20262170015_15M_01S_MO.crx.gz",
+   "size": 1105976,
+   "sha256": "8efce2d34b568102c4aacdc2e5d79ff5e040a96ea66f5d6a04903e4b620b1b40"
+  },
+  {
+   "path": "highrate/STR200AUS_S_20262170030_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR200AUS_S_20262170030_15M_01S_MO.crx.gz",
+   "size": 1092556,
+   "sha256": "6868d5f848b75c624ea5d92e3b0ec2285fccf127608248d9fe76368b984929d4"
+  },
+  {
+   "path": "highrate/STR200AUS_S_20262170045_15M_01S_MO.crx.gz",
+   "url": "https://ga-gnss-data-rinex-v1.s3.amazonaws.com/public/highrate/2026/217/00/STR200AUS_S_20262170045_15M_01S_MO.crx.gz",
+   "size": 1037935,
+   "sha256": "078de5a6b095f4e49a5a1a5bfbaa7fa8243a64b2496184453cf6e994a7d96645"
+  },
+  {
+   "path": "rinex2/gode2170.26o.gz",
+   "url": "https://noaa-cors-pds.s3.amazonaws.com/rinex/2026/217/gode/gode2170.26o.gz",
+   "size": 5617292,
+   "sha256": "5b1ce37662f57eecd6167516e153202768743ba3f04c6000fbbf0490788b0632"
+  },
+  {
+   "path": "rinex2/godn2170.26o.gz",
+   "url": "https://noaa-cors-pds.s3.amazonaws.com/rinex/2026/217/godn/godn2170.26o.gz",
+   "size": 1842180,
+   "sha256": "60269c92e4125fc1a0624c0adfac4583bf9df45bda584755670678244296ecd5"
+  }
+ ],
+ "malib_bundled": [
+  {
+   "archive": "data/MALIB_OSS_data.tar.gz",
+   "sha256": "4bea88be27f96cea8feadf574d58ed5328287349dc508540fdefec4af97841ca"
+  },
+  {
+   "archive": "data/MALIB_OSS_rtkrcv_dataset.tar.gz",
+   "sha256": "35a066cb32cd0d58fa1f82fb2c7293ed8970f909ac0b3696d419fd271537e60b"
+  }
+ ],
+ "derived": {
+  "rtcm3/STR100AUS_20262170000_01H_30S.rtcm3": "31bc3b902d63ffeeff917378b61f4ec7ab0c5d312f67963f9b90f00dc89ee5a9",
+  "rtcm3/TID100AUS_20262170000_01H_30S.rtcm3": "b5ae4a127fec8cccf10fd1a746cf4eda31404a0158ae1246eb0b5645e7a39da7"
+ }
+}

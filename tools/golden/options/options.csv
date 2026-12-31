@@ -1,0 +1,243 @@
+﻿No,項目名,コマンド,分類,型,既定値,単位,列挙値またはビット,最大バイト数,範囲,MALIBの不具合,MALIBで未使用,Cの格納先,備考
+1,console-passwd,rtkrcv,コンソール,string,admin,,,1023,必須,,,passwd,
+2,console-timetype,rtkrcv,コンソール,enum,gpst,,"0:gpst, 1:utc, 2:jst, 3:tow",,必須,,,timetype,
+3,console-soltype,rtkrcv,コンソール,enum,dms,,"0:dms, 1:deg, 2:xyz, 3:enu, 4:pyl",,必須,,,soltype,
+4,console-solflag,rtkrcv,コンソール,bitmask,2,,"1:std, 2:age/ratio/ns",,必須,,,solflag,ビット和の10進数で書く(1:std、2:age/ratio/ns)
+5,inpstr1-type,rtkrcv,入力,enum,serial,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 6:ntripcli, 7:ftp(後続), 8:http(後続), 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRIN],
+6,inpstr2-type,rtkrcv,入力,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 6:ntripcli, 7:ftp(後続), 8:http(後続), 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRIN+1],
+7,inpstr3-type,rtkrcv,入力,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 6:ntripcli, 7:ftp(後続), 8:http(後続), 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRIN+2],
+8,inpstr4-type,rtkrcv,入力,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 6:ntripcli, 7:ftp(後続), 8:http(後続), 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRIN+3],
+9,inpstr1-path,rtkrcv,入力,string,,,,1023,必須,,,strpath[IDXSTRIN],
+10,inpstr2-path,rtkrcv,入力,string,,,,1023,必須,,,strpath[IDXSTRIN+1],
+11,inpstr3-path,rtkrcv,入力,string,,,,1023,必須,,,strpath[IDXSTRIN+2],
+12,inpstr4-path,rtkrcv,入力,string,,,,1023,必須,,,strpath[IDXSTRIN+3],
+13,inpstr1-format,rtkrcv,入力,enum,ubx,,"0:rtcm2(後続), 1:rtcm3, 2:oem4(対象外), 3:oem3(対象外), 4:ubx(後続), 5:ss2(対象外), 6:hemis(対象外), 7:skytraq(対象外), 8:javad(対象外), 9:nvs(対象外), 10:binex, 11:rt17(対象外), 12:sbf(後続), 14:sp3, 20:stat, 21:l6",,必須,,,strfmt[IDXSTRIN],
+14,inpstr2-format,rtkrcv,入力,enum,rtcm3,,"0:rtcm2(後続), 1:rtcm3, 2:oem4(対象外), 3:oem3(対象外), 4:ubx(後続), 5:ss2(対象外), 6:hemis(対象外), 7:skytraq(対象外), 8:javad(対象外), 9:nvs(対象外), 10:binex, 11:rt17(対象外), 12:sbf(後続), 14:sp3, 20:stat, 21:l6",,必須,,,strfmt[IDXSTRIN+1],
+15,inpstr3-format,rtkrcv,入力,enum,sp3,,"0:rtcm2(後続), 1:rtcm3, 2:oem4(対象外), 3:oem3(対象外), 4:ubx(後続), 5:ss2(対象外), 6:hemis(対象外), 7:skytraq(対象外), 8:javad(対象外), 9:nvs(対象外), 10:binex, 11:rt17(対象外), 12:sbf(後続), 14:sp3, 20:stat, 21:l6",,必須,,,strfmt[IDXSTRIN+2],
+16,inpstr4-format,rtkrcv,入力,enum,sp3,,"0:rtcm2(後続), 1:rtcm3, 2:oem4(対象外), 3:oem3(対象外), 4:ubx(後続), 5:ss2(対象外), 6:hemis(対象外), 7:skytraq(対象外), 8:javad(対象外), 9:nvs(対象外), 10:binex, 11:rt17(対象外), 12:sbf(後続), 14:sp3, 20:stat, 21:l6",,必須,,,strfmt[IDXSTRIN+3],
+17,inpstr2-nmeareq,rtkrcv,入力,enum,off,,"0:off, 1:latlon, 2:single",,必須,,,nmeareq,
+18,inpstr2-nmealat,rtkrcv,入力,float,0,deg,,,必須,,,nmeapos[0],
+19,inpstr2-nmealon,rtkrcv,入力,float,0,deg,,,必須,,,nmeapos[1],
+20,inpstr2-nmeahgt,rtkrcv,入力,float,0,m,,,必須,,,nmeapos[2],
+21,inpstr1-ssr,rtkrcv,入力,enum,off,,"0:main, 1:sub, -1:off",,必須,あり,,strssr[IDXSTRIN],【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする
+22,inpstr2-ssr,rtkrcv,入力,enum,main,,"0:main, 1:sub, -1:off",,必須,あり,,strssr[IDXSTRIN+1],【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする
+23,inpstr3-ssr,rtkrcv,入力,enum,sub,,"0:main, 1:sub, -1:off",,必須,あり,,strssr[IDXSTRIN+2],【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする
+24,inpstr4-ssr,rtkrcv,入力,enum,off,,"0:main, 1:sub, -1:off",,必須,あり,,strssr[IDXSTRIN+3],【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする
+25,outstr1-type,rtkrcv,出力,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 5:ntripsvr, 9:ntripcas, 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTROUT],
+26,outstr2-type,rtkrcv,出力,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 5:ntripsvr, 9:ntripcas, 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTROUT+1],
+27,outstr1-path,rtkrcv,出力,string,,,,1023,必須,,,strpath[IDXSTROUT],
+28,outstr2-path,rtkrcv,出力,string,,,,1023,必須,,,strpath[IDXSTROUT+1],
+29,outstr1-format,rtkrcv,出力,enum,llh,,"0:llh, 1:xyz, 2:enu, 3:nmea, 4:stat",,必須,,,strfmt[IDXSTROUT],
+30,outstr2-format,rtkrcv,出力,enum,nmea,,"0:llh, 1:xyz, 2:enu, 3:nmea, 4:stat",,必須,,,strfmt[IDXSTROUT+1],
+31,logstr1-type,rtkrcv,記録,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 5:ntripsvr, 9:ntripcas, 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRLOG],
+32,logstr2-type,rtkrcv,記録,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 5:ntripsvr, 9:ntripcas, 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRLOG+1],
+33,logstr3-type,rtkrcv,記録,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 5:ntripsvr, 9:ntripcas, 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRLOG+2],
+34,logstr4-type,rtkrcv,記録,enum,off,,"0:off, 1:serial, 2:file, 3:tcpsvr, 4:tcpcli, 5:ntripsvr, 9:ntripcas, 10:udpsvr(後続), 11:udpcli(後続)",,必須,,,strtype[IDXSTRLOG+3],
+35,logstr1-path,rtkrcv,記録,string,,,,1023,必須,,,strpath[IDXSTRLOG],
+36,logstr2-path,rtkrcv,記録,string,,,,1023,必須,,,strpath[IDXSTRLOG+1],
+37,logstr3-path,rtkrcv,記録,string,,,,1023,必須,,,strpath[IDXSTRLOG+2],
+38,logstr4-path,rtkrcv,記録,string,,,,1023,必須,,,strpath[IDXSTRLOG+3],
+39,misc-svrcycle,rtkrcv,その他,int,10,ms,,,必須,,,svrcycle,
+40,misc-timeout,rtkrcv,その他,int,10000,ms,,,必須,,,timeout,
+41,misc-reconnect,rtkrcv,その他,int,10000,ms,,,必須,,,reconnect,
+42,misc-nmeacycle,rtkrcv,その他,int,5000,ms,,,必須,,,nmeacycle,
+43,misc-buffsize,rtkrcv,その他,int,32768,bytes,,,必須,,,buffsize,
+44,misc-navmsgsel,rtkrcv,その他,enum,all,,"0:all, 1:rover, 2:base, 3:corr",,必須,,,navmsgsel,
+45,misc-proxyaddr,rtkrcv,その他,string,,,,255,必須,,,proxyaddr,
+46,misc-fswapmargin,rtkrcv,その他,int,30,s,,,必須,,,fswapmargin,
+47,misc-startcmd,rtkrcv,その他,string,,,,1023,必須,,,startcmd,
+48,misc-stopcmd,rtkrcv,その他,string,,,,1023,必須,,,stopcmd,
+49,misc-maxdrtr,rtkrcv,その他,float,0,s,,,後続,,,maxdrtr,INS統合(後続)
+50,file-cmdfile1,rtkrcv,ファイル,string,,,,1023,必須,,,rcvcmds[IDXSTRIN],
+51,file-cmdfile2,rtkrcv,ファイル,string,,,,1023,必須,,,rcvcmds[IDXSTRIN+1],
+52,file-cmdfile3,rtkrcv,ファイル,string,,,,1023,必須,,,rcvcmds[IDXSTRIN+2],
+53,file-cmdfile4,rtkrcv,ファイル,string,,,,1023,必須,,,rcvcmds[IDXSTRIN+3],
+54,pos1-posmode,共通,測位の基本,enum,single,,"0:single, 1:dgps, 2:kinematic, 3:static, 4:movingbase, 5:fixed, 6:ppp-kine, 7:ppp-static, 8:ppp-fixed",,必須,,,prcopt.mode,
+55,pos1-frequency,共通,測位の基本,enum,l1+2,,"1:l1, 2:l1+2, 3:l1+2+3, 4:l1+2+3+4, 5:l1+2+3+4+5",,必須,,,prcopt.nf,
+56,pos1-soltype,共通,測位の基本,enum,forward,,"0:forward, 1:backward, 2:combined",,必須,,,prcopt.soltype,
+57,pos1-elmask,共通,測位の基本,float,15,deg,,,必須,,,elmask,
+58,pos1-snrmask_r,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.snrmask.ena[0],
+59,pos1-snrmask_b,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.snrmask.ena[1],
+60,pos1-snrmask_L1,共通,測位の基本,string,,,,1023,必須,,,snrmask[0],コンマ区切りの9個(仰角5、15、…、85度、dB-Hz)。足りない分は0。項目名のL2とL5は、周波数番号の2番目と3番目を指す
+61,pos1-snrmask_L2,共通,測位の基本,string,,,,1023,必須,,,snrmask[1],コンマ区切りの9個(仰角5、15、…、85度、dB-Hz)。足りない分は0。項目名のL2とL5は、周波数番号の2番目と3番目を指す
+62,pos1-snrmask_L5,共通,測位の基本,string,,,,1023,必須,,,snrmask[2],コンマ区切りの9個(仰角5、15、…、85度、dB-Hz)。足りない分は0。項目名のL2とL5は、周波数番号の2番目と3番目を指す
+63,pos1-dynamics,共通,測位の基本,enum,off,,"0:off, 1:dynamics, 2:ins(後続)",,必須,,,prcopt.dynamics,
+64,pos1-subopt,共通,測位の基本,enum,off,,"0:off, 1:brdc, 4:rt",,必須,,,prcopt.subopt,
+65,pos1-drint,共通,測位の基本,float,0,s,,,後続,,,prcopt.drint,INS統合(後続)
+66,pos1-tidecorr,共通,測位の基本,enum,off,,"0:off, 1:on, 2:otl",,必須,,,prcopt.tidecorr,
+67,pos1-ionoopt,共通,測位の基本,enum,off,,"0:off, 1:brdc, 2:sbas(後続), 3:dual-freq, 4:est-stec, 5:ionex-tec, 6:qzs-brdc",,必須,,,prcopt.ionoopt,
+68,pos1-tropopt,共通,測位の基本,enum,off,,"0:off, 1:saas, 2:sbas(後続), 3:est-ztd, 4:est-ztdgrad",,必須,,,prcopt.tropopt,
+69,pos1-sateph,共通,測位の基本,enum,brdc,,"0:brdc, 1:precise, 2:brdc+sbas(後続), 3:brdc+ssrapc, 4:brdc+ssrcom",,必須,,,prcopt.sateph,
+70,pos1-posopt1,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.posopt[0],
+71,pos1-posopt2,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.posopt[1],
+72,pos1-posopt3,共通,測位の基本,enum,off,,"0:off, 1:on, 2:precise",,必須,,,prcopt.posopt[2],v1.3.0では、onとpreciseの計算が同じになる(どちらも引数2で呼ぶ)
+73,pos1-posopt4,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.posopt[3],
+74,pos1-posopt5,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.posopt[4],
+75,pos1-posopt6,共通,測位の基本,enum,off,,"0:off, 1:on",,必須,,,prcopt.posopt[5],
+76,pos1-exclsats,共通,測位の基本,string,,,,1023,必須,,,exsats,空白区切りの衛星番号。先頭が+なら強制使用。読めない番号はMALIBでは黙って飛ばす
+77,pos1-navsys,共通,測位の基本,bitmask,1,,"1:gps, 2:sbas, 4:glo, 8:gal, 16:qzs, 32:bds, 64:navic",,必須,,,prcopt.navsys,ビット和の10進数で書く。0にするとrnx2rtkpは5(gps+glo)に置き換える
+78,pos1-snrwthres_gps,共通,測位の基本,snr_table,,,,,必須,あり,,prcopt.snrwthres,"「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う"
+79,pos1-snrwthres_glo,共通,測位の基本,snr_table,,,,,必須,あり,,prcopt.snrwthres,"「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う"
+80,pos1-snrwthres_gal,共通,測位の基本,snr_table,,,,,必須,あり,,prcopt.snrwthres,"「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う"
+81,pos1-snrwthres_qzs,共通,測位の基本,snr_table,,,,,必須,あり,,prcopt.snrwthres,"「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う"
+82,pos1-snrwthres_bds,共通,測位の基本,snr_table,,,,,必須,あり,,prcopt.snrwthres,"「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う"
+83,pos1-snrwmargin_gps,共通,測位の基本,float,0,dB-Hz,,,必須,,,prcopt.snrwmargin[0],
+84,pos1-snrwmargin_glo,共通,測位の基本,float,0,dB-Hz,,,必須,,,prcopt.snrwmargin[1],
+85,pos1-snrwmargin_gal,共通,測位の基本,float,0,dB-Hz,,,必須,,,prcopt.snrwmargin[2],
+86,pos1-snrwmargin_qzs,共通,測位の基本,float,0,dB-Hz,,,必須,,,prcopt.snrwmargin[3],
+87,pos1-snrwmargin_bds,共通,測位の基本,float,0,dB-Hz,,,必須,,,prcopt.snrwmargin[4],
+88,pos1-snrweratio_gps,共通,測位の基本,float,0,,,,必須,,,prcopt.snrweratio[0],
+89,pos1-snrweratio_glo,共通,測位の基本,float,0,,,,必須,,,prcopt.snrweratio[1],
+90,pos1-snrweratio_gal,共通,測位の基本,float,0,,,,必須,,,prcopt.snrweratio[2],
+91,pos1-snrweratio_qzs,共通,測位の基本,float,0,,,,必須,,,prcopt.snrweratio[3],
+92,pos1-snrweratio_bds,共通,測位の基本,float,0,,,,必須,,,prcopt.snrweratio[4],
+93,pos2-ionocorr,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.ionocorr,
+94,pos2-armode,共通,アンビギュイティと信号,enum,continuous,,"0:off, 1:continuous, 2:instantaneous, 3:fix-and-hold",,必須,,,prcopt.modear,
+95,pos2-gloarmode,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.glomodear,
+96,pos2-bdsarmode,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.bdsmodear,
+97,pos2-arsys,共通,アンビギュイティと信号,bitmask,1,,"1:gps, 2:sbas, 4:glo, 8:gal, 16:qzs, 32:bds, 64:navic",,必須,,,prcopt.arsys,ビット和の10進数で書く
+98,pos2-car,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.car,
+99,pos2-arthres,共通,アンビギュイティと信号,float,3,,,,必須,,,prcopt.thresar[0],
+100,pos2-arthres1,共通,アンビギュイティと信号,float,0.9999,,,,必須,,,prcopt.thresar[1],
+101,pos2-arthres2,共通,アンビギュイティと信号,float,0.25,,,,必須,,,prcopt.thresar[2],
+102,pos2-arthres3,共通,アンビギュイティと信号,float,0.1,,,,必須,,,prcopt.thresar[3],
+103,pos2-arthres4,共通,アンビギュイティと信号,float,0.05,,,,必須,,,prcopt.thresar[4],
+104,pos2-carthres1,共通,アンビギュイティと信号,float,1.5,,,,必須,,,prcopt.thresar[5],
+105,pos2-carthres2,共通,アンビギュイティと信号,float,1.5,,,,必須,,,prcopt.thresar[6],
+106,pos2-arlockcnt,共通,アンビギュイティと信号,int,0,,,,必須,,,prcopt.minlock,
+107,pos2-arelmask,共通,アンビギュイティと信号,float,0,deg,,,必須,,,elmaskar,
+108,pos2-arminfix,共通,アンビギュイティと信号,int,10,,,,必須,,,prcopt.minfix,
+109,pos2-armaxiter,共通,アンビギュイティと信号,int,1,,,,必須,,,prcopt.armaxiter,
+110,pos2-elmaskhold,共通,アンビギュイティと信号,float,0,deg,,,必須,,,elmaskhold,
+111,pos2-aroutcnt,共通,アンビギュイティと信号,int,5,,,,必須,,,prcopt.maxout,
+112,pos2-maxage,共通,アンビギュイティと信号,float,30,s,,,必須,,,prcopt.maxtdiff,
+113,pos2-slipthres,共通,アンビギュイティと信号,float,0.05,m,,,必須,,,prcopt.thresslip,
+114,pos2-rejionno,共通,アンビギュイティと信号,float,30,m,,,必須,,,prcopt.maxinno,
+115,pos2-rejgdop,共通,アンビギュイティと信号,float,30,,,,必須,,,prcopt.maxgdop,
+116,pos2-niter,共通,アンビギュイティと信号,int,1,,,,必須,,,prcopt.niter,
+117,pos2-baselen,共通,アンビギュイティと信号,float,0,m,,,必須,,,prcopt.baseline[0],
+118,pos2-basesig,共通,アンビギュイティと信号,float,0,m,,,必須,,,prcopt.baseline[1],
+119,pos2-siggpsIIR-M,共通,アンビギュイティと信号,enum,L1C/A-L2P,,"0:L1C/A-L2P, 1:L1C/A-L2C, 3:L1C/A-L2",,必須,あり,,prcopt.pppsig[0],【不具合】MALIBはL1C/A-L2をL1C/A-L2P(0)と読む。Go版は3とする。番号の3は正しく読まれる
+120,pos2-siggpsIIF,共通,アンビギュイティと信号,enum,L1C/A-L2P,,"0:L1C/A-L2P, 1:L1C/A-L2C, 2:L1C/A-L5, 3:L1C/A-L2, 4:L1C/A-L2P-L5, 5:L1C/A-L2C-L5",,必須,あり,,prcopt.pppsig[1],【不具合】MALIBはL1C/A-L2をL1C/A-L2P(0)と読む。Go版は3とする。番号の3は正しく読まれる
+121,pos2-siggpsIIIA,共通,アンビギュイティと信号,enum,L1C/A-L2P,,"0:L1C/A-L2P, 1:L1C/A-L2C, 2:L1C/A-L5, 3:L1C/A-L2, 4:L1C/A-L2P-L5, 5:L1C/A-L2C-L5",,必須,あり,,prcopt.pppsig[2],【不具合】MALIBはL1C/A-L2をL1C/A-L2P(0)と読む。Go版は3とする。番号の3は正しく読まれる
+122,pos2-siggal,共通,アンビギュイティと信号,enum,E1-E5a,,"0:E1-E5a, 1:E1-E5b, 2:E1-E5a-E5b, 3:E1-E5a-E5b-E6",,必須,,,prcopt.pppsig[3],
+123,pos2-sigqzs1_2,共通,アンビギュイティと信号,enum,L1C-L5,,"0:L1C-L5, 1:L1C/A-L2C, 3:L1C-L5-L2C, 4:L1C/A-L2C-L5",,必須,,,prcopt.pppsig[4],
+124,pos2-sigqzs2A,共通,アンビギュイティと信号,enum,L1C-L5,,"0:L1C-L5, 1:L1C/A-L2C, 2:L1C/B-L5, 3:L1C-L5-L2C, 4:L1C/A-L2C-L5, 5:L1C/B-L2C-L5",,必須,,,prcopt.pppsig[5],
+125,pos2-sigqzs3,共通,アンビギュイティと信号,enum,L1C-L5,,"0:L1C-L5, 2:L1C/B-L5",,必須,,,prcopt.pppsig[6],
+126,pos2-sigbds2,共通,アンビギュイティと信号,enum,B1I-B3I,,"0:B1I-B3I, 1:B1I-B2I, 2:B1I-B3I-B2I",,必須,,,prcopt.pppsig[7],
+127,pos2-sigbds3,共通,アンビギュイティと信号,enum,B1I-B3I,,"0:B1I-B3I, 1:B1I-B2a, 2:B1I-B3I-B2a, 9:B1C-B2a",,必須,,,prcopt.pppsig[8],
+128,pos2-ign_chierr,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.ign_chierr,
+129,pos2-bds2bias,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.bds2bias,
+130,pos2-pppsatcb,共通,アンビギュイティと信号,enum,auto,,"0:auto, 1:l6e, 2:bia, 3:dcb, 4:rtcm3",,必須,,,prcopt.pppsatcb,
+131,pos2-pppsatpb,共通,アンビギュイティと信号,enum,auto,,"0:auto, 1:l6e, 2:bia, 3:fcb, 4:rtcm3",,必須,,,prcopt.pppsatpb,
+132,pos2-uncorrbias,共通,アンビギュイティと信号,enum,use,,"0:use, 1:notuse, 2:notuse-uncorrsatbias",,必須,,,prcopt.unbias,
+133,pos2-maxbiasdt,共通,アンビギュイティと信号,int,0,s,,,必須,あり,,prcopt.maxbiasdt,【不具合】MALIBの表は整数、格納先はdouble。600と書いても約3e-321秒になり、事実上つねに0として働く。Go版は実数の秒として読む。正解データでは既定の0から変えない
+134,pos2-tint,共通,アンビギュイティと信号,float,0,s,,,必須,,,prcopt.tint,
+135,pos2-clkopt,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.clkopt,
+136,pos2-clkdopt,共通,アンビギュイティと信号,enum,off,,"0:off, 1:on",,必須,,,prcopt.clkdopt,
+137,pos2-insint,共通,アンビギュイティと信号,float,0,s,,,後続,,,prcopt.insint,INS統合(後続)
+138,pos2-maskobj,共通,アンビギュイティと信号,string,,,,3,必須,あり,,prcopt.maskobj,【不具合】格納先が4バイトで長さを調べない。8文字以上で隣のpos1-snrwthresを壊す(4〜7文字は構造体のすき間に収まる)。使える文字はS、T、V、X。Go版は最大4文字とし、それ以外の文字は警告する
+139,pos2-insreset,共通,アンビギュイティと信号,float,0,s,,,後続,,,prcopt.insreset,INS統合(後続)
+140,pos2-maxdist,共通,アンビギュイティと信号,float,600,m,,,後続,,,prcopt.maxdist,INS統合(後続)
+141,out-solformat,共通,解の出力,enum,llh,,"0:llh, 1:xyz, 2:enu, 3:nmea",,必須,,,solopt.posf,
+142,out-outhead,共通,解の出力,enum,on,,"0:off, 1:on",,必須,,,solopt.outhead,
+143,out-outopt,共通,解の出力,enum,off,,"0:off, 1:on",,必須,,,solopt.outopt,
+144,out-outvel,共通,解の出力,enum,off,,"0:off, 1:on",,必須,,,solopt.outvel,
+145,out-timesys,共通,解の出力,enum,gpst,,"0:gpst, 1:utc, 2:jst",,必須,,,solopt.times,
+146,out-timeform,共通,解の出力,enum,hms,,"0:tow, 1:hms",,必須,,,solopt.timef,
+147,out-timendec,共通,解の出力,int,3,,,,必須,,,solopt.timeu,
+148,out-degform,共通,解の出力,enum,deg,,"0:deg, 1:dms",,必須,,,solopt.degf,
+149,out-fieldsep,共通,解の出力,string, ,,,63,必須,,,solopt.sep,空なら空白1個、\t(2文字)ならタブ。書き出すと既定値は空白1個になる
+150,out-outsingle,共通,解の出力,enum,off,,"0:off, 1:on",,必須,,,prcopt.outsingle,
+151,out-maxsolstd,共通,解の出力,float,0,m,,,必須,,,solopt.maxsolstd,
+152,out-height,共通,解の出力,enum,ellipsoidal,,"0:ellipsoidal, 1:geodetic",,必須,,,solopt.height,
+153,out-geoid,共通,解の出力,enum,internal,,"0:internal, 1:egm96, 2:egm08_2.5, 3:egm08_1, 4:gsi2000",,必須,,,solopt.geoid,
+154,out-solstatic,共通,解の出力,enum,all,,"0:all, 1:single",,必須,,,solopt.solstatic,
+155,out-nmeaintv1,共通,解の出力,float,0,s,,,必須,,,solopt.nmeaintv[0],
+156,out-nmeaintv2,共通,解の出力,float,0,s,,,必須,,,solopt.nmeaintv[1],
+157,out-outstat,共通,解の出力,enum,off,,"0:off, 1:state, 2:residual",,必須,,,solopt.sstat,
+158,stats-uraratio,共通,誤差と雑音,float,1,,,,必須,,,prcopt.uraratio,
+159,stats-eratio1,共通,誤差と雑音,float,100,,,,必須,,,prcopt.eratio[0],
+160,stats-eratio2,共通,誤差と雑音,float,100,,,,必須,,,prcopt.eratio[1],
+161,stats-errphase,共通,誤差と雑音,float,0.003,m,,,必須,,,prcopt.err[1],
+162,stats-errphaseel,共通,誤差と雑音,float,0.003,m,,,必須,,,prcopt.err[2],
+163,stats-errphasebl,共通,誤差と雑音,float,0,m/10km,,,必須,,,prcopt.err[3],
+164,stats-errdoppler,共通,誤差と雑音,float,1,Hz,,,必須,,,prcopt.err[4],
+165,stats-stdbias,共通,誤差と雑音,float,30,m,,,必須,,,prcopt.std[0],
+166,stats-stdiono,共通,誤差と雑音,float,0.03,m,,,必須,,,prcopt.std[1],
+167,stats-stdtrop,共通,誤差と雑音,float,0.3,m,,,必須,,,prcopt.std[2],
+168,stats-stdatt,共通,誤差と雑音,float,30,deg,,,後続,,,prcopt.stdatt,INS統合(後続)
+169,stats-stdvel,共通,誤差と雑音,float,0.03,m/s,,,後続,,,prcopt.stdvel,INS統合(後続)
+170,stats-stdpos,共通,誤差と雑音,float,0.3,m,,,後続,,,prcopt.stdpos,INS統合(後続)
+171,stats-stdaccb,共通,誤差と雑音,float,1000,micro-g,,,後続,,,prcopt.stdaccb,INS統合(後続)
+172,stats-stdgyrob,共通,誤差と雑音,float,0.01,deg/h,,,後続,,,prcopt.stdgyrob,INS統合(後続)
+173,stats-stdclko,共通,誤差と雑音,float,60,m,,,必須,,はい,prcopt.stdclko,v1.3.0では読み込むだけで、計算に使われない
+174,stats-stdclkd,共通,誤差と雑音,float,0.05,m/s,,,必須,,,prcopt.stdclkd,
+175,stats-prnaccelh,共通,誤差と雑音,float,0.1,m/s^2,,,必須,,,prcopt.prn[3],
+176,stats-prnaccelv,共通,誤差と雑音,float,0.01,m/s^2,,,必須,,,prcopt.prn[4],
+177,stats-prnbias,共通,誤差と雑音,float,0.0001,m,,,必須,,,prcopt.prn[0],
+178,stats-prniono,共通,誤差と雑音,float,0.001,m,,,必須,,,prcopt.prn[1],
+179,stats-prntrop,共通,誤差と雑音,float,0.0001,m,,,必須,,,prcopt.prn[2],
+180,stats-prnpos,共通,誤差と雑音,float,0.0001,m,,,必須,,,prcopt.prn[5],
+181,stats-prnifb,共通,誤差と雑音,float,0,m,,,必須,,,prcopt.prn[6],
+182,stats-prnclkd,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[7],
+183,stats-prnclk_gps,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[8],
+184,stats-prnclk_glo,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[9],
+185,stats-prnclk_gal,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[10],
+186,stats-prnclk_qzs,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[11],
+187,stats-prnclk_bds,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[12],
+188,stats-prnclk_irn,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[13],
+189,stats-prnclk_bds2,共通,誤差と雑音,float,3,m,,,必須,,,prcopt.prn[14],
+190,stats-prnaccn,共通,誤差と雑音,float,30,micro-g/Hz,,,後続,,,prcopt.prnaccn,INS統合(後続)
+191,stats-prngyron,共通,誤差と雑音,float,0.3,deg/h,,,後続,,,prcopt.prngyron,INS統合(後続)
+192,stats-prnaccb,共通,誤差と雑音,float,0.01,micro-g/Hz,,,後続,,,prcopt.prnaccb,INS統合(後続)
+193,stats-prngyrob,共通,誤差と雑音,float,10,deg/h,,,後続,,,prcopt.prngyrob,INS統合(後続)
+194,stats-clkjump,共通,誤差と雑音,float,0.0005,s,,,必須,,,prcopt.clkjump,
+195,stats-clkstab,共通,誤差と雑音,float,5e-12,s/s,,,必須,,,prcopt.sclkstab,
+196,ant1-postype,共通,ローバー,enum,llh,,"0:llh, 1:xyz, 2:single, 3:posfile, 4:rinexhead, 5:rtcm, 6:raw",,必須,,,antpostype[0],llhとxyzはどちらも座標を直接与える指定。保存時は必ずllhに変換される
+197,ant1-pos1,共通,ローバー,float,0,deg|m,,,必須,,,antpos[0][0],postype=llhなら度、xyzならm
+198,ant1-pos2,共通,ローバー,float,0,deg|m,,,必須,,,antpos[0][1],postype=llhなら度、xyzならm
+199,ant1-pos3,共通,ローバー,float,0,m|m,,,必須,,,antpos[0][2],どちらのpostypeでもm
+200,ant1-anttype,共通,ローバー,string,,,,63,必須,,,prcopt.anttype[0],
+201,ant1-antdele,共通,ローバー,float,0,m,,,必須,,,prcopt.antdel[0][0],
+202,ant1-antdeln,共通,ローバー,float,0,m,,,必須,,,prcopt.antdel[0][1],
+203,ant1-antdelu,共通,ローバー,float,0,m,,,必須,,,prcopt.antdel[0][2],
+204,ant1-antimux,共通,ローバー,float,0,m,,,後続,,,prcopt.antimu[0],INS統合(後続)
+205,ant1-antimuy,共通,ローバー,float,0,m,,,後続,,,prcopt.antimu[1],INS統合(後続)
+206,ant1-antimuz,共通,ローバー,float,0,m,,,後続,,,prcopt.antimu[2],INS統合(後続)
+207,ant1-rotimux,共通,ローバー,float,0,deg,,,後続,,,prcopt.rotimu[0],INS統合(後続)
+208,ant1-rotimuy,共通,ローバー,float,0,deg,,,後続,,,prcopt.rotimu[1],INS統合(後続)
+209,ant1-rotimuz,共通,ローバー,float,0,deg,,,後続,,,prcopt.rotimu[2],INS統合(後続)
+210,ant2-postype,共通,基準局,enum,llh,,"0:llh, 1:xyz, 2:single, 3:posfile, 4:rinexhead, 5:rtcm, 6:raw",,必須,,,antpostype[1],"llhとxyzはどちらも座標を直接与える指定。保存時は必ずllhに変換される。省略するとllhの0,0,0になり、基準局が赤道上の点になる"
+211,ant2-pos1,共通,基準局,float,0,deg|m,,,必須,,,antpos[1][0],postype=llhなら度、xyzならm
+212,ant2-pos2,共通,基準局,float,0,deg|m,,,必須,,,antpos[1][1],postype=llhなら度、xyzならm
+213,ant2-pos3,共通,基準局,float,0,m|m,,,必須,,,antpos[1][2],どちらのpostypeでもm
+214,ant2-anttype,共通,基準局,string,,,,63,必須,,,prcopt.anttype[1],
+215,ant2-antdele,共通,基準局,float,0,m,,,必須,,,prcopt.antdel[1][0],
+216,ant2-antdeln,共通,基準局,float,0,m,,,必須,,,prcopt.antdel[1][1],
+217,ant2-antdelu,共通,基準局,float,0,m,,,必須,,,prcopt.antdel[1][2],
+218,ant2-maxaveep,共通,基準局,int,0,,,,必須,,,prcopt.maxaveep,
+219,ant2-initrst,共通,基準局,enum,off,,"0:off, 1:on",,必須,,,prcopt.initrst,
+220,misc-timeinterp,共通,その他,enum,off,,"0:off, 1:on",,必須,,,prcopt.intpref,
+221,misc-sbasatsel,共通,その他,int,0,,,,後続,,,prcopt.sbassatsel,SBAS(後続)
+222,misc-rnxopt1,共通,その他,string,,,,255,必須,,,prcopt.rnxopt[0],
+223,misc-rnxopt2,共通,その他,string,,,,255,必須,,,prcopt.rnxopt[1],
+224,misc-pppopt,共通,その他,string,,,,255,必須,,,prcopt.pppopt,
+225,misc-rtcmopt,共通,その他,string,,,,255,必須,,,prcopt.rtcmopt,
+226,file-satantfile,共通,ファイル,string,,,,1023,必須,,,filopt.satantp,
+227,file-rcvantfile,共通,ファイル,string,,,,1023,必須,,,filopt.rcvantp,
+228,file-staposfile,共通,ファイル,string,,,,1023,必須,,,filopt.stapos,
+229,file-geoidfile,共通,ファイル,string,,,,1023,必須,,,filopt.geoid,
+230,file-ionofile,共通,ファイル,string,,,,1023,必須,,,filopt.iono,
+231,file-dcbfile,共通,ファイル,string,,,,1023,必須,,,filopt.dcb,
+232,file-eopfile,共通,ファイル,string,,,,1023,必須,,,filopt.eop,
+233,file-blqfile,共通,ファイル,string,,,,1023,必須,,,filopt.blq,
+234,file-elmaskfile,共通,ファイル,string,,,,1023,必須,,はい,filopt.elmask,v1.3.0では読み込むだけで、使われない
+235,file-tempdir,共通,ファイル,string,,,,1023,必須,,,filopt.tempdir,
+236,file-solstatfile,共通,ファイル,string,,,,1023,必須,,はい,filopt.solstat,v1.3.0では読み込むだけで、使われない
+237,file-tracefile,共通,ファイル,string,,,,1023,必須,,,filopt.trace,
+238,file-fcbfile,共通,ファイル,string,,,,1023,必須,,,filopt.fcb,
+239,file-biafile,共通,ファイル,string,,,,1023,必須,,,filopt.bia,
+240,file-maskfile,共通,ファイル,string,,,,1023,必須,,,filopt.mask,
+241,file-exclsatsfile,共通,ファイル,string,,,,1023,必須,,,filopt.exclsatsfile,
+242,file-pppkf,共通,ファイル,string,,,,1023,必須,,,filopt.kf,

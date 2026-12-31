@@ -1,0 +1,4 @@
+# Hatanaka圧縮の展開。pip install --require-hashes で入れる
+hatanaka==2.8.1 --hash=sha256:6ae11ee5c489a803a2b34a546ab604b84be12b226e1655bbe7654701e22fe38e
+importlib_resources==7.1.0 --hash=sha256:1bd7b48b4088eddb2cd16382150bb515af0bd2c70128194392725f82ad2c96a1
+ncompress==1.0.2 --hash=sha256:9fc5f625eba6ecf9f90383134225562a271db6bc3448b1d70141b13e4d5eafcf

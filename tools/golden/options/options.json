@@ -1,0 +1,7870 @@
+{
+ "schema": 1,
+ "source": "MALIB v1.3.0 f543fd8ea6d0becb566453b3e78b8cacd825ccca",
+ "description": "項目の意味と規則はoptions/README.mdを参照。malib_invalidは、不正な入力をMALIBに与えたときの結果(nullは拒否して元の値を保つ)",
+ "options": [
+  {
+   "name": "console-passwd",
+   "command": "rtkrcv",
+   "section": "コンソール",
+   "kind": "string",
+   "order": 0,
+   "default": "admin",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "passwd",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "console-timetype",
+   "command": "rtkrcv",
+   "section": "コンソール",
+   "kind": "enum",
+   "order": 1,
+   "default": "gpst",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "gpst",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "utc",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "jst",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tow",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "timetype",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "gpst",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "console-soltype",
+   "command": "rtkrcv",
+   "section": "コンソール",
+   "kind": "enum",
+   "order": 2,
+   "default": "dms",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "dms",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "deg",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "xyz",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "enu",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "pyl",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "soltype",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "dms",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "console-solflag",
+   "command": "rtkrcv",
+   "section": "コンソール",
+   "kind": "bitmask",
+   "order": 3,
+   "default": "2",
+   "unit": "",
+   "bits": [
+    {
+     "value": 1,
+     "name": "std"
+    },
+    {
+     "value": 2,
+     "name": "age/ratio/ns"
+    }
+   ],
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solflag",
+   "c_type": "int",
+   "note": "ビット和の10進数で書く(1:std、2:age/ratio/ns)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "inpstr1-type",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 4,
+   "default": "serial",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "ntripcli",
+     "scope": "required"
+    },
+    {
+     "value": 7,
+     "name": "ftp",
+     "scope": "later"
+    },
+    {
+     "value": 8,
+     "name": "http",
+     "scope": "later"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRIN]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr2-type",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 5,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "ntripcli",
+     "scope": "required"
+    },
+    {
+     "value": 7,
+     "name": "ftp",
+     "scope": "later"
+    },
+    {
+     "value": 8,
+     "name": "http",
+     "scope": "later"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRIN+1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr3-type",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 6,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "ntripcli",
+     "scope": "required"
+    },
+    {
+     "value": 7,
+     "name": "ftp",
+     "scope": "later"
+    },
+    {
+     "value": 8,
+     "name": "http",
+     "scope": "later"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRIN+2]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr4-type",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 7,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "ntripcli",
+     "scope": "required"
+    },
+    {
+     "value": 7,
+     "name": "ftp",
+     "scope": "later"
+    },
+    {
+     "value": 8,
+     "name": "http",
+     "scope": "later"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRIN+3]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr1-path",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "string",
+   "order": 8,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRIN]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "inpstr2-path",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "string",
+   "order": 9,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRIN+1]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "inpstr3-path",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "string",
+   "order": 10,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRIN+2]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "inpstr4-path",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "string",
+   "order": 11,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRIN+3]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "inpstr1-format",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 12,
+   "default": "ubx",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "rtcm2",
+     "scope": "later"
+    },
+    {
+     "value": 1,
+     "name": "rtcm3",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "oem4",
+     "scope": "unsupported"
+    },
+    {
+     "value": 3,
+     "name": "oem3",
+     "scope": "unsupported"
+    },
+    {
+     "value": 4,
+     "name": "ubx",
+     "scope": "later"
+    },
+    {
+     "value": 5,
+     "name": "ss2",
+     "scope": "unsupported"
+    },
+    {
+     "value": 6,
+     "name": "hemis",
+     "scope": "unsupported"
+    },
+    {
+     "value": 7,
+     "name": "skytraq",
+     "scope": "unsupported"
+    },
+    {
+     "value": 8,
+     "name": "javad",
+     "scope": "unsupported"
+    },
+    {
+     "value": 9,
+     "name": "nvs",
+     "scope": "unsupported"
+    },
+    {
+     "value": 10,
+     "name": "binex",
+     "scope": "required"
+    },
+    {
+     "value": 11,
+     "name": "rt17",
+     "scope": "unsupported"
+    },
+    {
+     "value": 12,
+     "name": "sbf",
+     "scope": "later"
+    },
+    {
+     "value": 14,
+     "name": "sp3",
+     "scope": "required"
+    },
+    {
+     "value": 20,
+     "name": "stat",
+     "scope": "required"
+    },
+    {
+     "value": 21,
+     "name": "l6",
+     "scope": "required"
+    }
+   ],
+   "default_value": 4,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strfmt[IDXSTRIN]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "rtcm2",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr2-format",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 13,
+   "default": "rtcm3",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "rtcm2",
+     "scope": "later"
+    },
+    {
+     "value": 1,
+     "name": "rtcm3",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "oem4",
+     "scope": "unsupported"
+    },
+    {
+     "value": 3,
+     "name": "oem3",
+     "scope": "unsupported"
+    },
+    {
+     "value": 4,
+     "name": "ubx",
+     "scope": "later"
+    },
+    {
+     "value": 5,
+     "name": "ss2",
+     "scope": "unsupported"
+    },
+    {
+     "value": 6,
+     "name": "hemis",
+     "scope": "unsupported"
+    },
+    {
+     "value": 7,
+     "name": "skytraq",
+     "scope": "unsupported"
+    },
+    {
+     "value": 8,
+     "name": "javad",
+     "scope": "unsupported"
+    },
+    {
+     "value": 9,
+     "name": "nvs",
+     "scope": "unsupported"
+    },
+    {
+     "value": 10,
+     "name": "binex",
+     "scope": "required"
+    },
+    {
+     "value": 11,
+     "name": "rt17",
+     "scope": "unsupported"
+    },
+    {
+     "value": 12,
+     "name": "sbf",
+     "scope": "later"
+    },
+    {
+     "value": 14,
+     "name": "sp3",
+     "scope": "required"
+    },
+    {
+     "value": 20,
+     "name": "stat",
+     "scope": "required"
+    },
+    {
+     "value": 21,
+     "name": "l6",
+     "scope": "required"
+    }
+   ],
+   "default_value": 1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strfmt[IDXSTRIN+1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "rtcm2",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr3-format",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 14,
+   "default": "sp3",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "rtcm2",
+     "scope": "later"
+    },
+    {
+     "value": 1,
+     "name": "rtcm3",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "oem4",
+     "scope": "unsupported"
+    },
+    {
+     "value": 3,
+     "name": "oem3",
+     "scope": "unsupported"
+    },
+    {
+     "value": 4,
+     "name": "ubx",
+     "scope": "later"
+    },
+    {
+     "value": 5,
+     "name": "ss2",
+     "scope": "unsupported"
+    },
+    {
+     "value": 6,
+     "name": "hemis",
+     "scope": "unsupported"
+    },
+    {
+     "value": 7,
+     "name": "skytraq",
+     "scope": "unsupported"
+    },
+    {
+     "value": 8,
+     "name": "javad",
+     "scope": "unsupported"
+    },
+    {
+     "value": 9,
+     "name": "nvs",
+     "scope": "unsupported"
+    },
+    {
+     "value": 10,
+     "name": "binex",
+     "scope": "required"
+    },
+    {
+     "value": 11,
+     "name": "rt17",
+     "scope": "unsupported"
+    },
+    {
+     "value": 12,
+     "name": "sbf",
+     "scope": "later"
+    },
+    {
+     "value": 14,
+     "name": "sp3",
+     "scope": "required"
+    },
+    {
+     "value": 20,
+     "name": "stat",
+     "scope": "required"
+    },
+    {
+     "value": 21,
+     "name": "l6",
+     "scope": "required"
+    }
+   ],
+   "default_value": 14,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strfmt[IDXSTRIN+2]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "rtcm2",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr4-format",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 15,
+   "default": "sp3",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "rtcm2",
+     "scope": "later"
+    },
+    {
+     "value": 1,
+     "name": "rtcm3",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "oem4",
+     "scope": "unsupported"
+    },
+    {
+     "value": 3,
+     "name": "oem3",
+     "scope": "unsupported"
+    },
+    {
+     "value": 4,
+     "name": "ubx",
+     "scope": "later"
+    },
+    {
+     "value": 5,
+     "name": "ss2",
+     "scope": "unsupported"
+    },
+    {
+     "value": 6,
+     "name": "hemis",
+     "scope": "unsupported"
+    },
+    {
+     "value": 7,
+     "name": "skytraq",
+     "scope": "unsupported"
+    },
+    {
+     "value": 8,
+     "name": "javad",
+     "scope": "unsupported"
+    },
+    {
+     "value": 9,
+     "name": "nvs",
+     "scope": "unsupported"
+    },
+    {
+     "value": 10,
+     "name": "binex",
+     "scope": "required"
+    },
+    {
+     "value": 11,
+     "name": "rt17",
+     "scope": "unsupported"
+    },
+    {
+     "value": 12,
+     "name": "sbf",
+     "scope": "later"
+    },
+    {
+     "value": 14,
+     "name": "sp3",
+     "scope": "required"
+    },
+    {
+     "value": 20,
+     "name": "stat",
+     "scope": "required"
+    },
+    {
+     "value": 21,
+     "name": "l6",
+     "scope": "required"
+    }
+   ],
+   "default_value": 14,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strfmt[IDXSTRIN+3]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "rtcm2",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr2-nmeareq",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 16,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "latlon",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "single",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "nmeareq",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr2-nmealat",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "float",
+   "order": 17,
+   "default": "0",
+   "unit": "deg",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "nmeapos[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "inpstr2-nmealon",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "float",
+   "order": 18,
+   "default": "0",
+   "unit": "deg",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "nmeapos[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "inpstr2-nmeahgt",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "float",
+   "order": 19,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "nmeapos[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "inpstr1-ssr",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 20,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "main",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "sub",
+     "scope": "required"
+    },
+    {
+     "value": -1,
+     "name": "off",
+     "scope": "required"
+    }
+   ],
+   "default_value": -1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "strssr[IDXSTRIN]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする",
+   "malib_invalid": {
+    "empty": "main",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": "off",
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr2-ssr",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 21,
+   "default": "main",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "main",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "sub",
+     "scope": "required"
+    },
+    {
+     "value": -1,
+     "name": "off",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "strssr[IDXSTRIN+1]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする",
+   "malib_invalid": {
+    "empty": "main",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": "off",
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr3-ssr",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 22,
+   "default": "sub",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "main",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "sub",
+     "scope": "required"
+    },
+    {
+     "value": -1,
+     "name": "off",
+     "scope": "required"
+    }
+   ],
+   "default_value": 1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "strssr[IDXSTRIN+2]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする",
+   "malib_invalid": {
+    "empty": "main",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": "off",
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "inpstr4-ssr",
+   "command": "rtkrcv",
+   "section": "入力",
+   "kind": "enum",
+   "order": 23,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "main",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "sub",
+     "scope": "required"
+    },
+    {
+     "value": -1,
+     "name": "off",
+     "scope": "required"
+    }
+   ],
+   "default_value": -1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "strssr[IDXSTRIN+3]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはoffをsub(1)と読む。Go版はoff(-1)とする",
+   "malib_invalid": {
+    "empty": "main",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": "off",
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "outstr1-type",
+   "command": "rtkrcv",
+   "section": "出力",
+   "kind": "enum",
+   "order": 24,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ntripsvr",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "ntripcas",
+     "scope": "required"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTROUT]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "outstr2-type",
+   "command": "rtkrcv",
+   "section": "出力",
+   "kind": "enum",
+   "order": 25,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ntripsvr",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "ntripcas",
+     "scope": "required"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTROUT+1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "outstr1-path",
+   "command": "rtkrcv",
+   "section": "出力",
+   "kind": "string",
+   "order": 26,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTROUT]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "outstr2-path",
+   "command": "rtkrcv",
+   "section": "出力",
+   "kind": "string",
+   "order": 27,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTROUT+1]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "outstr1-format",
+   "command": "rtkrcv",
+   "section": "出力",
+   "kind": "enum",
+   "order": 28,
+   "default": "llh",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "llh",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "xyz",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "enu",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "nmea",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "stat",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strfmt[IDXSTROUT]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "llh",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "outstr2-format",
+   "command": "rtkrcv",
+   "section": "出力",
+   "kind": "enum",
+   "order": 29,
+   "default": "nmea",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "llh",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "xyz",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "enu",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "nmea",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "stat",
+     "scope": "required"
+    }
+   ],
+   "default_value": 3,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strfmt[IDXSTROUT+1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "llh",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "logstr1-type",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "enum",
+   "order": 30,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ntripsvr",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "ntripcas",
+     "scope": "required"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRLOG]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "logstr2-type",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "enum",
+   "order": 31,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ntripsvr",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "ntripcas",
+     "scope": "required"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRLOG+1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "logstr3-type",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "enum",
+   "order": 32,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ntripsvr",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "ntripcas",
+     "scope": "required"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRLOG+2]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "logstr4-type",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "enum",
+   "order": 33,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "serial",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "file",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "tcpsvr",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "tcpcli",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ntripsvr",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "ntripcas",
+     "scope": "required"
+    },
+    {
+     "value": 10,
+     "name": "udpsvr",
+     "scope": "later"
+    },
+    {
+     "value": 11,
+     "name": "udpcli",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strtype[IDXSTRLOG+3]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "logstr1-path",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "string",
+   "order": 34,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRLOG]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "logstr2-path",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "string",
+   "order": 35,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRLOG+1]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "logstr3-path",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "string",
+   "order": 36,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRLOG+2]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "logstr4-path",
+   "command": "rtkrcv",
+   "section": "記録",
+   "kind": "string",
+   "order": 37,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "strpath[IDXSTRLOG+3]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-svrcycle",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "int",
+   "order": 38,
+   "default": "10",
+   "unit": "ms",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "svrcycle",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-timeout",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "int",
+   "order": 39,
+   "default": "10000",
+   "unit": "ms",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "timeout",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-reconnect",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "int",
+   "order": 40,
+   "default": "10000",
+   "unit": "ms",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "reconnect",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-nmeacycle",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "int",
+   "order": 41,
+   "default": "5000",
+   "unit": "ms",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "nmeacycle",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-buffsize",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "int",
+   "order": 42,
+   "default": "32768",
+   "unit": "bytes",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "buffsize",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-navmsgsel",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "enum",
+   "order": 43,
+   "default": "all",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "all",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "rover",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "base",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "corr",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "navmsgsel",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "all",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "misc-proxyaddr",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "string",
+   "order": 44,
+   "default": "",
+   "unit": "",
+   "max_bytes": 255,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "proxyaddr",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-fswapmargin",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "int",
+   "order": 45,
+   "default": "30",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "fswapmargin",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-startcmd",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "string",
+   "order": 46,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "startcmd",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-stopcmd",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "string",
+   "order": 47,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "stopcmd",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-maxdrtr",
+   "command": "rtkrcv",
+   "section": "その他",
+   "kind": "float",
+   "order": 48,
+   "default": "0",
+   "unit": "s",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "maxdrtr",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "file-cmdfile1",
+   "command": "rtkrcv",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 49,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "rcvcmds[IDXSTRIN]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-cmdfile2",
+   "command": "rtkrcv",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 50,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "rcvcmds[IDXSTRIN+1]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-cmdfile3",
+   "command": "rtkrcv",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 51,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "rcvcmds[IDXSTRIN+2]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-cmdfile4",
+   "command": "rtkrcv",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 52,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "rcvcmds[IDXSTRIN+3]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "pos1-posmode",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 0,
+   "default": "single",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "single",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "dgps",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "kinematic",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "static",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "movingbase",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "fixed",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "ppp-kine",
+     "scope": "required"
+    },
+    {
+     "value": 7,
+     "name": "ppp-static",
+     "scope": "required"
+    },
+    {
+     "value": 8,
+     "name": "ppp-fixed",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "default_rnx2rtkp_no_k": "kinematic",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.mode",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "single",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-frequency",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 1,
+   "default": "l1+2",
+   "unit": "",
+   "enum": [
+    {
+     "value": 1,
+     "name": "l1",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "l1+2",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "l1+2+3",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "l1+2+3+4",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "l1+2+3+4+5",
+     "scope": "required"
+    }
+   ],
+   "default_value": 2,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.nf",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "l1",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-soltype",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 2,
+   "default": "forward",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "forward",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "backward",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "combined",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.soltype",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "forward",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-elmask",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 3,
+   "default": "15",
+   "unit": "deg",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "elmask",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrmask_r",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 4,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrmask.ena[0]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrmask_b",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 5,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrmask.ena[1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrmask_L1",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "string",
+   "order": 6,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "snrmask[0]",
+   "c_type": "string",
+   "note": "コンマ区切りの9個(仰角5、15、…、85度、dB-Hz)。足りない分は0。項目名のL2とL5は、周波数番号の2番目と3番目を指す"
+  },
+  {
+   "name": "pos1-snrmask_L2",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "string",
+   "order": 7,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "snrmask[1]",
+   "c_type": "string",
+   "note": "コンマ区切りの9個(仰角5、15、…、85度、dB-Hz)。足りない分は0。項目名のL2とL5は、周波数番号の2番目と3番目を指す"
+  },
+  {
+   "name": "pos1-snrmask_L5",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "string",
+   "order": 8,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "snrmask[2]",
+   "c_type": "string",
+   "note": "コンマ区切りの9個(仰角5、15、…、85度、dB-Hz)。足りない分は0。項目名のL2とL5は、周波数番号の2番目と3番目を指す"
+  },
+  {
+   "name": "pos1-dynamics",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 9,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "dynamics",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "ins",
+     "scope": "later"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.dynamics",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-subopt",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 10,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "brdc",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "rt",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.subopt",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-drint",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 11,
+   "default": "0",
+   "unit": "s",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.drint",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-tidecorr",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 12,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "otl",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.tidecorr",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-ionoopt",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 13,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "brdc",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "sbas",
+     "scope": "later"
+    },
+    {
+     "value": 3,
+     "name": "dual-freq",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "est-stec",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "ionex-tec",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "qzs-brdc",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.ionoopt",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-tropopt",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 14,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "saas",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "sbas",
+     "scope": "later"
+    },
+    {
+     "value": 3,
+     "name": "est-ztd",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "est-ztdgrad",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.tropopt",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-sateph",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 15,
+   "default": "brdc",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "brdc",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "precise",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "brdc+sbas",
+     "scope": "later"
+    },
+    {
+     "value": 3,
+     "name": "brdc+ssrapc",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "brdc+ssrcom",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.sateph",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "brdc",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-posopt1",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 16,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.posopt[0]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-posopt2",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 17,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.posopt[1]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-posopt3",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 18,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "precise",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.posopt[2]",
+   "c_type": "int",
+   "note": "v1.3.0では、onとpreciseの計算が同じになる(どちらも引数2で呼ぶ)",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-posopt4",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 19,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.posopt[3]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-posopt5",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 20,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.posopt[4]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-posopt6",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "enum",
+   "order": 21,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.posopt[5]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-exclsats",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "string",
+   "order": 22,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "exsats",
+   "c_type": "string",
+   "note": "空白区切りの衛星番号。先頭が+なら強制使用。読めない番号はMALIBでは黙って飛ばす"
+  },
+  {
+   "name": "pos1-navsys",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "bitmask",
+   "order": 23,
+   "default": "1",
+   "unit": "",
+   "bits": [
+    {
+     "value": 1,
+     "name": "gps"
+    },
+    {
+     "value": 2,
+     "name": "sbas"
+    },
+    {
+     "value": 4,
+     "name": "glo"
+    },
+    {
+     "value": 8,
+     "name": "gal"
+    },
+    {
+     "value": 16,
+     "name": "qzs"
+    },
+    {
+     "value": 32,
+     "name": "bds"
+    },
+    {
+     "value": 64,
+     "name": "navic"
+    }
+   ],
+   "default_rnx2rtkp_no_k": "5",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.navsys",
+   "c_type": "int",
+   "note": "ビット和の10進数で書く。0にするとrnx2rtkpは5(gps+glo)に置き換える",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos1-snrwthres_gps",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "snr_table",
+   "order": 24,
+   "default": "",
+   "unit": "",
+   "scope": "required",
+   "repeatable": true,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.snrwthres",
+   "c_type": "",
+   "note": "「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う",
+   "malib_invalid": {
+    "empty": null,
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrwthres_glo",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "snr_table",
+   "order": 25,
+   "default": "",
+   "unit": "",
+   "scope": "required",
+   "repeatable": true,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.snrwthres",
+   "c_type": "",
+   "note": "「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う",
+   "malib_invalid": {
+    "empty": null,
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrwthres_gal",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "snr_table",
+   "order": 26,
+   "default": "",
+   "unit": "",
+   "scope": "required",
+   "repeatable": true,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.snrwthres",
+   "c_type": "",
+   "note": "「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う",
+   "malib_invalid": {
+    "empty": null,
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrwthres_qzs",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "snr_table",
+   "order": 27,
+   "default": "",
+   "unit": "",
+   "scope": "required",
+   "repeatable": true,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.snrwthres",
+   "c_type": "",
+   "note": "「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う",
+   "malib_invalid": {
+    "empty": null,
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrwthres_bds",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "snr_table",
+   "order": 28,
+   "default": "",
+   "unit": "",
+   "scope": "required",
+   "repeatable": true,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.snrwthres",
+   "c_type": "",
+   "note": "「信号=値,値,…」の形で、信号ごとに1行ずつ書く。最大17個(仰角5〜85度、5度刻み、dB-Hz)、足りない分は0。後の行が同じ信号を上書きする。【不具合】MALIBは保存時に失う",
+   "malib_invalid": {
+    "empty": null,
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos1-snrwmargin_gps",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 29,
+   "default": "0",
+   "unit": "dB-Hz",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrwmargin[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrwmargin_glo",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 30,
+   "default": "0",
+   "unit": "dB-Hz",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrwmargin[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrwmargin_gal",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 31,
+   "default": "0",
+   "unit": "dB-Hz",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrwmargin[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrwmargin_qzs",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 32,
+   "default": "0",
+   "unit": "dB-Hz",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrwmargin[3]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrwmargin_bds",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 33,
+   "default": "0",
+   "unit": "dB-Hz",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrwmargin[4]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrweratio_gps",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 34,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrweratio[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrweratio_glo",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 35,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrweratio[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrweratio_gal",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 36,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrweratio[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrweratio_qzs",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 37,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrweratio[3]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos1-snrweratio_bds",
+   "command": "both",
+   "section": "測位の基本",
+   "kind": "float",
+   "order": 38,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.snrweratio[4]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-ionocorr",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 39,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.ionocorr",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-armode",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 40,
+   "default": "continuous",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "continuous",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "instantaneous",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "fix-and-hold",
+     "scope": "required"
+    }
+   ],
+   "default_value": 1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.modear",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-gloarmode",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 41,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.glomodear",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-bdsarmode",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 42,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.bdsmodear",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-arsys",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "bitmask",
+   "order": 43,
+   "default": "1",
+   "unit": "",
+   "bits": [
+    {
+     "value": 1,
+     "name": "gps"
+    },
+    {
+     "value": 2,
+     "name": "sbas"
+    },
+    {
+     "value": 4,
+     "name": "glo"
+    },
+    {
+     "value": 8,
+     "name": "gal"
+    },
+    {
+     "value": 16,
+     "name": "qzs"
+    },
+    {
+     "value": 32,
+     "name": "bds"
+    },
+    {
+     "value": 64,
+     "name": "navic"
+    }
+   ],
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.arsys",
+   "c_type": "int",
+   "note": "ビット和の10進数で書く",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-car",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 44,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.car",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-arthres",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 45,
+   "default": "3",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-arthres1",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 46,
+   "default": "0.9999",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-arthres2",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 47,
+   "default": "0.25",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-arthres3",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 48,
+   "default": "0.1",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[3]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-arthres4",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 49,
+   "default": "0.05",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[4]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-carthres1",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 50,
+   "default": "1.5",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[5]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-carthres2",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 51,
+   "default": "1.5",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresar[6]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-arlockcnt",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "int",
+   "order": 52,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.minlock",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-arelmask",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 53,
+   "default": "0",
+   "unit": "deg",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "elmaskar",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-arminfix",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "int",
+   "order": 54,
+   "default": "10",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.minfix",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-armaxiter",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "int",
+   "order": 55,
+   "default": "1",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.armaxiter",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-elmaskhold",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 56,
+   "default": "0",
+   "unit": "deg",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "elmaskhold",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-aroutcnt",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "int",
+   "order": 57,
+   "default": "5",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.maxout",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-maxage",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 58,
+   "default": "30",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.maxtdiff",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-slipthres",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 59,
+   "default": "0.05",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.thresslip",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-rejionno",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 60,
+   "default": "30",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.maxinno",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-rejgdop",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 61,
+   "default": "30",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.maxgdop",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-niter",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "int",
+   "order": 62,
+   "default": "1",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.niter",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-baselen",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 63,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.baseline[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-basesig",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 64,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.baseline[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-siggpsIIR-M",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 65,
+   "default": "L1C/A-L2P",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "L1C/A-L2P",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "L1C/A-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "L1C/A-L2",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.pppsig[0]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはL1C/A-L2をL1C/A-L2P(0)と読む。Go版は3とする。番号の3は正しく読まれる",
+   "malib_invalid": {
+    "empty": "L1C/A-L2P",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-siggpsIIF",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 66,
+   "default": "L1C/A-L2P",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "L1C/A-L2P",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "L1C/A-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "L1C/A-L5",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "L1C/A-L2",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "L1C/A-L2P-L5",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "L1C/A-L2C-L5",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.pppsig[1]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはL1C/A-L2をL1C/A-L2P(0)と読む。Go版は3とする。番号の3は正しく読まれる",
+   "malib_invalid": {
+    "empty": "L1C/A-L2P",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-siggpsIIIA",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 67,
+   "default": "L1C/A-L2P",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "L1C/A-L2P",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "L1C/A-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "L1C/A-L5",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "L1C/A-L2",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "L1C/A-L2P-L5",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "L1C/A-L2C-L5",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.pppsig[2]",
+   "c_type": "int",
+   "note": "【不具合】MALIBはL1C/A-L2をL1C/A-L2P(0)と読む。Go版は3とする。番号の3は正しく読まれる",
+   "malib_invalid": {
+    "empty": "L1C/A-L2P",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-siggal",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 68,
+   "default": "E1-E5a",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "E1-E5a",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "E1-E5b",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "E1-E5a-E5b",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "E1-E5a-E5b-E6",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsig[3]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "E1-E5a",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-sigqzs1_2",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 69,
+   "default": "L1C-L5",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "L1C-L5",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "L1C/A-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "L1C-L5-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "L1C/A-L2C-L5",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsig[4]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "L1C-L5",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-sigqzs2A",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 70,
+   "default": "L1C-L5",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "L1C-L5",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "L1C/A-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "L1C/B-L5",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "L1C-L5-L2C",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "L1C/A-L2C-L5",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "L1C/B-L2C-L5",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsig[5]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "L1C-L5",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-sigqzs3",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 71,
+   "default": "L1C-L5",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "L1C-L5",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "L1C/B-L5",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsig[6]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "L1C-L5",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-sigbds2",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 72,
+   "default": "B1I-B3I",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "B1I-B3I",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "B1I-B2I",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "B1I-B3I-B2I",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsig[7]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "B1I-B3I",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-sigbds3",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 73,
+   "default": "B1I-B3I",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "B1I-B3I",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "B1I-B2a",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "B1I-B3I-B2a",
+     "scope": "required"
+    },
+    {
+     "value": 9,
+     "name": "B1C-B2a",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsig[8]",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "B1I-B3I",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-ign_chierr",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 74,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.ign_chierr",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-bds2bias",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 75,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.bds2bias",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-pppsatcb",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 76,
+   "default": "auto",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "auto",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "l6e",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "bia",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "dcb",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "rtcm3",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsatcb",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "auto",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-pppsatpb",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 77,
+   "default": "auto",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "auto",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "l6e",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "bia",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "fcb",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "rtcm3",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppsatpb",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "auto",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-uncorrbias",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 78,
+   "default": "use",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "use",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "notuse",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "notuse-uncorrsatbias",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.unbias",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "use",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-maxbiasdt",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "int",
+   "order": 79,
+   "default": "0",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.maxbiasdt",
+   "c_type": "double",
+   "note": "【不具合】MALIBの表は整数、格納先はdouble。600と書いても約3e-321秒になり、事実上つねに0として働く。Go版は実数の秒として読む。正解データでは既定の0から変えない",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "pos2-tint",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 80,
+   "default": "0",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.tint",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-clkopt",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 81,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.clkopt",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-clkdopt",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "order": 82,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.clkdopt",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "pos2-insint",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 83,
+   "default": "0",
+   "unit": "s",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.insint",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-maskobj",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "string",
+   "order": 84,
+   "default": "",
+   "unit": "",
+   "max_bytes": 3,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": true,
+   "c_target": "prcopt.maskobj",
+   "c_type": "string",
+   "note": "【不具合】格納先が4バイトで長さを調べない。8文字以上で隣のpos1-snrwthresを壊す(4〜7文字は構造体のすき間に収まる)。使える文字はS、T、V、X。Go版は最大4文字とし、それ以外の文字は警告する"
+  },
+  {
+   "name": "pos2-insreset",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 85,
+   "default": "0",
+   "unit": "s",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.insreset",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "pos2-maxdist",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "float",
+   "order": 86,
+   "default": "600",
+   "unit": "m",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.maxdist",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "out-solformat",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 87,
+   "default": "llh",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "llh",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "xyz",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "enu",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "nmea",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.posf",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "llh",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-outhead",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 88,
+   "default": "on",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 1,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.outhead",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-outopt",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 89,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.outopt",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-outvel",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 90,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.outvel",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-timesys",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 91,
+   "default": "gpst",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "gpst",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "utc",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "jst",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.times",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "gpst",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-timeform",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 92,
+   "default": "hms",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "tow",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "hms",
+     "scope": "required"
+    }
+   ],
+   "default_value": 1,
+   "default_rnx2rtkp_no_k": "tow",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.timef",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "tow",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-timendec",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "int",
+   "order": 93,
+   "default": "3",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.timeu",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "out-degform",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 94,
+   "default": "deg",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "deg",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "dms",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.degf",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "deg",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-fieldsep",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "string",
+   "order": 95,
+   "default": " ",
+   "unit": "",
+   "max_bytes": 63,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.sep",
+   "c_type": "string",
+   "note": "空なら空白1個、\\t(2文字)ならタブ。書き出すと既定値は空白1個になる"
+  },
+  {
+   "name": "out-outsingle",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 96,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.outsingle",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-maxsolstd",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "float",
+   "order": 97,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.maxsolstd",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "out-height",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 98,
+   "default": "ellipsoidal",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "ellipsoidal",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "geodetic",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.height",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "ellipsoidal",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-geoid",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 99,
+   "default": "internal",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "internal",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "egm96",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "egm08_2.5",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "egm08_1",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "gsi2000",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.geoid",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "internal",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-solstatic",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 100,
+   "default": "all",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "all",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "single",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.solstatic",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "all",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "out-nmeaintv1",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "float",
+   "order": 101,
+   "default": "0",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.nmeaintv[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "out-nmeaintv2",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "float",
+   "order": 102,
+   "default": "0",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.nmeaintv[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "out-outstat",
+   "command": "both",
+   "section": "解の出力",
+   "kind": "enum",
+   "order": 103,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "state",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "residual",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "solopt.sstat",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "stats-uraratio",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 104,
+   "default": "1",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.uraratio",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-eratio1",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 105,
+   "default": "100",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.eratio[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-eratio2",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 106,
+   "default": "100",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.eratio[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-errphase",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 107,
+   "default": "0.003",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.err[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-errphaseel",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 108,
+   "default": "0.003",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.err[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-errphasebl",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 109,
+   "default": "0",
+   "unit": "m/10km",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.err[3]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-errdoppler",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 110,
+   "default": "1",
+   "unit": "Hz",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.err[4]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdbias",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 111,
+   "default": "30",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.std[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdiono",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 112,
+   "default": "0.03",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.std[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdtrop",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 113,
+   "default": "0.3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.std[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdatt",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 114,
+   "default": "30",
+   "unit": "deg",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.stdatt",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdvel",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 115,
+   "default": "0.03",
+   "unit": "m/s",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.stdvel",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdpos",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 116,
+   "default": "0.3",
+   "unit": "m",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.stdpos",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdaccb",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 117,
+   "default": "1000",
+   "unit": "micro-g",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.stdaccb",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdgyrob",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 118,
+   "default": "0.01",
+   "unit": "deg/h",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.stdgyrob",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdclko",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 119,
+   "default": "60",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": true,
+   "malib_bug": false,
+   "c_target": "prcopt.stdclko",
+   "c_type": "double",
+   "note": "v1.3.0では読み込むだけで、計算に使われない",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-stdclkd",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 120,
+   "default": "0.05",
+   "unit": "m/s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.stdclkd",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnaccelh",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 121,
+   "default": "0.1",
+   "unit": "m/s^2",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[3]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnaccelv",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 122,
+   "default": "0.01",
+   "unit": "m/s^2",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[4]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnbias",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 123,
+   "default": "0.0001",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prniono",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 124,
+   "default": "0.001",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prntrop",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 125,
+   "default": "0.0001",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnpos",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 126,
+   "default": "0.0001",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[5]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnifb",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 127,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[6]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclkd",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 128,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[7]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_gps",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 129,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[8]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_glo",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 130,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[9]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_gal",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 131,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[10]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_qzs",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 132,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[11]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_bds",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 133,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[12]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_irn",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 134,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[13]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnclk_bds2",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 135,
+   "default": "3",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prn[14]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnaccn",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 136,
+   "default": "30",
+   "unit": "micro-g/Hz",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prnaccn",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prngyron",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 137,
+   "default": "0.3",
+   "unit": "deg/h",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prngyron",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prnaccb",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 138,
+   "default": "0.01",
+   "unit": "micro-g/Hz",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prnaccb",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-prngyrob",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 139,
+   "default": "10",
+   "unit": "deg/h",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.prngyrob",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-clkjump",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 140,
+   "default": "0.0005",
+   "unit": "s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.clkjump",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "stats-clkstab",
+   "command": "both",
+   "section": "誤差と雑音",
+   "kind": "float",
+   "order": 141,
+   "default": "5e-12",
+   "unit": "s/s",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.sclkstab",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-postype",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "enum",
+   "order": 142,
+   "default": "llh",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "llh",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "xyz",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "single",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "posfile",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "rinexhead",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "rtcm",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "raw",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpostype[0]",
+   "c_type": "int",
+   "note": "llhとxyzはどちらも座標を直接与える指定。保存時は必ずllhに変換される",
+   "malib_invalid": {
+    "empty": "llh",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "ant1-pos1",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 143,
+   "default": "0",
+   "unit": "deg|m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpos[0][0]",
+   "c_type": "double",
+   "note": "postype=llhなら度、xyzならm",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-pos2",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 144,
+   "default": "0",
+   "unit": "deg|m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpos[0][1]",
+   "c_type": "double",
+   "note": "postype=llhなら度、xyzならm",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-pos3",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 145,
+   "default": "0",
+   "unit": "m|m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpos[0][2]",
+   "c_type": "double",
+   "note": "どちらのpostypeでもm",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-anttype",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "string",
+   "order": 146,
+   "default": "",
+   "unit": "",
+   "max_bytes": 63,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.anttype[0]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "ant1-antdele",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 147,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antdel[0][0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-antdeln",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 148,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antdel[0][1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-antdelu",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 149,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antdel[0][2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-antimux",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 150,
+   "default": "0",
+   "unit": "m",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antimu[0]",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-antimuy",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 151,
+   "default": "0",
+   "unit": "m",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antimu[1]",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-antimuz",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 152,
+   "default": "0",
+   "unit": "m",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antimu[2]",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-rotimux",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 153,
+   "default": "0",
+   "unit": "deg",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.rotimu[0]",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-rotimuy",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 154,
+   "default": "0",
+   "unit": "deg",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.rotimu[1]",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant1-rotimuz",
+   "command": "both",
+   "section": "ローバー",
+   "kind": "float",
+   "order": 155,
+   "default": "0",
+   "unit": "deg",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.rotimu[2]",
+   "c_type": "double",
+   "note": "INS統合(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-postype",
+   "command": "both",
+   "section": "基準局",
+   "kind": "enum",
+   "order": 156,
+   "default": "llh",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "llh",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "xyz",
+     "scope": "required"
+    },
+    {
+     "value": 2,
+     "name": "single",
+     "scope": "required"
+    },
+    {
+     "value": 3,
+     "name": "posfile",
+     "scope": "required"
+    },
+    {
+     "value": 4,
+     "name": "rinexhead",
+     "scope": "required"
+    },
+    {
+     "value": 5,
+     "name": "rtcm",
+     "scope": "required"
+    },
+    {
+     "value": 6,
+     "name": "raw",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "default_rnx2rtkp_no_k": "single",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpostype[1]",
+   "c_type": "int",
+   "note": "llhとxyzはどちらも座標を直接与える指定。保存時は必ずllhに変換される。省略するとllhの0,0,0になり、基準局が赤道上の点になる",
+   "malib_invalid": {
+    "empty": "llh",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "ant2-pos1",
+   "command": "both",
+   "section": "基準局",
+   "kind": "float",
+   "order": 157,
+   "default": "0",
+   "unit": "deg|m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpos[1][0]",
+   "c_type": "double",
+   "note": "postype=llhなら度、xyzならm",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-pos2",
+   "command": "both",
+   "section": "基準局",
+   "kind": "float",
+   "order": 158,
+   "default": "0",
+   "unit": "deg|m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpos[1][1]",
+   "c_type": "double",
+   "note": "postype=llhなら度、xyzならm",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-pos3",
+   "command": "both",
+   "section": "基準局",
+   "kind": "float",
+   "order": 159,
+   "default": "0",
+   "unit": "m|m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "antpos[1][2]",
+   "c_type": "double",
+   "note": "どちらのpostypeでもm",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-anttype",
+   "command": "both",
+   "section": "基準局",
+   "kind": "string",
+   "order": 160,
+   "default": "",
+   "unit": "",
+   "max_bytes": 63,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.anttype[1]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "ant2-antdele",
+   "command": "both",
+   "section": "基準局",
+   "kind": "float",
+   "order": 161,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antdel[1][0]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-antdeln",
+   "command": "both",
+   "section": "基準局",
+   "kind": "float",
+   "order": 162,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antdel[1][1]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-antdelu",
+   "command": "both",
+   "section": "基準局",
+   "kind": "float",
+   "order": 163,
+   "default": "0",
+   "unit": "m",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.antdel[1][2]",
+   "c_type": "double",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "nan"
+   }
+  },
+  {
+   "name": "ant2-maxaveep",
+   "command": "both",
+   "section": "基準局",
+   "kind": "int",
+   "order": 164,
+   "default": "0",
+   "unit": "",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.maxaveep",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "ant2-initrst",
+   "command": "both",
+   "section": "基準局",
+   "kind": "enum",
+   "order": 165,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.initrst",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "misc-timeinterp",
+   "command": "both",
+   "section": "その他",
+   "kind": "enum",
+   "order": 166,
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.intpref",
+   "c_type": "int",
+   "note": "",
+   "malib_invalid": {
+    "empty": "off",
+    "garbage": null,
+    "trailing": null,
+    "leading_space": null,
+    "negative": null,
+    "huge": null,
+    "nan": null
+   }
+  },
+  {
+   "name": "misc-sbasatsel",
+   "command": "both",
+   "section": "その他",
+   "kind": "int",
+   "order": 167,
+   "default": "0",
+   "unit": "",
+   "scope": "later",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.sbassatsel",
+   "c_type": "int",
+   "note": "SBAS(後続)",
+   "malib_invalid": {
+    "empty": "0",
+    "garbage": "0",
+    "trailing": "1",
+    "leading_space": "1",
+    "negative": "-1",
+    "huge": "99999",
+    "nan": "0"
+   }
+  },
+  {
+   "name": "misc-rnxopt1",
+   "command": "both",
+   "section": "その他",
+   "kind": "string",
+   "order": 168,
+   "default": "",
+   "unit": "",
+   "max_bytes": 255,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.rnxopt[0]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-rnxopt2",
+   "command": "both",
+   "section": "その他",
+   "kind": "string",
+   "order": 169,
+   "default": "",
+   "unit": "",
+   "max_bytes": 255,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.rnxopt[1]",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-pppopt",
+   "command": "both",
+   "section": "その他",
+   "kind": "string",
+   "order": 170,
+   "default": "",
+   "unit": "",
+   "max_bytes": 255,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.pppopt",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "misc-rtcmopt",
+   "command": "both",
+   "section": "その他",
+   "kind": "string",
+   "order": 171,
+   "default": "",
+   "unit": "",
+   "max_bytes": 255,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "prcopt.rtcmopt",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-satantfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 172,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.satantp",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-rcvantfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 173,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.rcvantp",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-staposfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 174,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.stapos",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-geoidfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 175,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.geoid",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-ionofile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 176,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.iono",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-dcbfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 177,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.dcb",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-eopfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 178,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.eop",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-blqfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 179,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.blq",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-elmaskfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 180,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": true,
+   "malib_bug": false,
+   "c_target": "filopt.elmask",
+   "c_type": "string",
+   "note": "v1.3.0では読み込むだけで、使われない"
+  },
+  {
+   "name": "file-tempdir",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 181,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.tempdir",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-solstatfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 182,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": true,
+   "malib_bug": false,
+   "c_target": "filopt.solstat",
+   "c_type": "string",
+   "note": "v1.3.0では読み込むだけで、使われない"
+  },
+  {
+   "name": "file-tracefile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 183,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "default_rnx2rtkp_no_k": "rnx2rtkp.trace",
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.trace",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-fcbfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 184,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.fcb",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-biafile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 185,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.bia",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-maskfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 186,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.mask",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-exclsatsfile",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 187,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.exclsatsfile",
+   "c_type": "string",
+   "note": ""
+  },
+  {
+   "name": "file-pppkf",
+   "command": "both",
+   "section": "ファイル",
+   "kind": "string",
+   "order": 188,
+   "default": "",
+   "unit": "",
+   "max_bytes": 1023,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "c_target": "filopt.kf",
+   "c_type": "string",
+   "note": ""
+  }
+ ]
+}
