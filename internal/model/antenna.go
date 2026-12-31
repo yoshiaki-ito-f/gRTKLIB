@@ -35,6 +35,17 @@ type Antenna struct {
 // Antennas は、ファイルに並ぶ順のアンテナ。
 type Antennas []*Antenna
 
+// ReadAntennas は、アンテナのファイルを、内容から形式を見分けて読む。1行目に ANTEX の
+// 見出しがあれば ANTEX、無ければ NGS 形式とみなす。
+func ReadAntennas(r io.Reader) (Antennas, error) {
+	br := bufio.NewReader(r)
+	first, _ := br.Peek(80)
+	if column.Text(first, 60, 20) == "ANTEX VERSION / SYST" {
+		return ReadANTEX(br)
+	}
+	return ReadNGS(br)
+}
+
 // ReadANTEX は、ANTEX 形式のアンテナのファイルを読む。
 func ReadANTEX(r io.Reader) (Antennas, error) {
 	var (
@@ -130,7 +141,11 @@ func systemOf(c byte) gnss.System {
 }
 
 // ReadNGS は、NGS 形式の受信機アンテナのファイルを読む。1つのアンテナは7行で、
-// 型名、L1 の位置、仰角 90〜45 度と 40〜0 度の値、L2 の同じ3行からなる。
+// 型名、L1 の位置、仰角 90〜45 度と 40〜0 度の値、L2 の同じ3行からなる。国土地理院の
+// GSI_PCV.TXT も同じ形式。型名は先頭の20文字(16文字の名前と4文字のレドーム)で、後ろは説明。
+//
+// 値が相対位相特性のファイル(GSI_PCV.TXT など)は、基線の両端のアンテナを同じファイルから
+// 取るときだけ正しい。絶対位相特性の衛星アンテナと組み合わせてはならない。
 func ReadNGS(r io.Reader) (Antennas, error) {
 	var list Antennas
 	var a *Antenna
@@ -142,7 +157,7 @@ func ReadNGS(r io.Reader) (Antennas, error) {
 			continue
 		}
 		if b[0] != ' ' {
-			n, a = 0, &Antenna{Type: column.Text(b, 0, 61), zenStep: 5}
+			n, a = 0, &Antenna{Type: column.Text(b, 0, 20), zenStep: 5}
 			a.pattern[0], a.pattern[1] = make([]float64, 19), make([]float64, 19)
 		}
 		if n++; a == nil || n == 1 || n > 7 {

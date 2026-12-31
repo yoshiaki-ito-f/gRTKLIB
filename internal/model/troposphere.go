@@ -58,6 +58,11 @@ func mapping(el float64, c [3]float64) float64 {
 	return (1 + c[0]/(1+c[1]/(1+c[2]))) / (s + c[0]/(s+c[1]/(s+c[2])))
 }
 
+// heightCorrection は、乾燥分の写像関数に加える、高さ h(m)による補正(Niell 1996)を返す。
+func heightCorrection(el, h float64) float64 {
+	return (1/math.Sin(el) - mapping(el, [3]float64{2.53e-5, 5.49e-3, 1.14e-3})) * h / 1e3
+}
+
 // TroposphereMapping は、Niell の写像関数の乾燥分と湿潤分を返す。
 func TroposphereMapping(t gtime.Time, pos coord.Geodetic, a coord.AzEl) (dry, wet float64) {
 	if pos.H < -1000 || pos.H > 20000 || a.El <= 0 {
@@ -75,6 +80,5 @@ func TroposphereMapping(t gtime.Time, pos coord.Geodetic, a coord.AzEl) (dry, we
 		ah[i] = interpLat(&nmf.avg[i], lat) - float64(interpLat(&nmf.amp[i], lat)*cosy)
 		aw[i] = interpLat(&nmf.wet[i], lat)
 	}
-	dm := (1/math.Sin(a.El) - mapping(a.El, [3]float64{2.53e-5, 5.49e-3, 1.14e-3})) * pos.H / 1e3
-	return mapping(a.El, ah) + dm, mapping(a.El, aw)
+	return mapping(a.El, ah) + heightCorrection(a.El, pos.H), mapping(a.El, aw)
 }

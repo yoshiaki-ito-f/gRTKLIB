@@ -20,6 +20,7 @@ type Config struct {
 	Tide      TideMode  `opt:"pos1-tidecorr"`
 	Iono      IonoMode  `opt:"pos1-ionoopt"`
 	Trop      TropMode  `opt:"pos1-tropopt"`
+	TropMap   TropMap   `opt:"pos1-tropmapf"` // 対流圏の写像関数。MALIB に無い項目
 	Eph       EphMode   `opt:"pos1-sateph"`
 
 	Systems   gnss.System     `opt:"pos1-navsys"`

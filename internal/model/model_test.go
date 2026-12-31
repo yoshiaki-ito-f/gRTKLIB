@@ -188,3 +188,75 @@ func FuzzReaders(f *testing.F) {
 		e.At(t0)
 	})
 }
+
+// gsi は、国土地理院の GSI_PCV.TXT の書式の小さなファイル。
+const gsi = "FILE=GSI_PCV.TXT VERSION=00006 LAST_UPDATE=25/03/14\r\n\r\n" +
+	"ANTENNA ID        DESCRIPTION                  DATA SOURCE (# OF TESTS) YR/MO/DY\r\n" +
+	"                                                             |AVE = # in average\r\n" +
+	" [north]  [ east]  [  up ]                                   | L1 Offset (mm)\r\n" +
+	" [90]  [85]  [80]  [75]  [70]  [65]  [60]  [55]  [50]  [45]  | L1 Phase at\r\n\r\n" +
+	"TESTCR.G5       GSI GSI TST Choke Ring                        NGS (  3) 11/05/31\r\n" +
+	"      -0.5      -0.2     115.5\r\n" +
+	"   0.0  -0.3  -0.6  -0.9  -1.1  -1.2  -1.4  -1.4  -1.5  -1.4\r\n" +
+	"  -1.4  -1.3  -1.2  -1.1  -1.0  -1.0  -1.1   0.0   0.0\r\n" +
+	"      -0.6       0.3     127.6\r\n" +
+	"   0.0   0.0  -0.1  -0.1  -0.2  -0.3  -0.3  -0.4  -0.4  -0.5\r\n" +
+	"  -0.5  -0.5  -0.5  -0.4  -0.3  -0.1   0.2   0.0   0.0\r\n" +
+	"TESTCR.G5       GSI3GSI TST Choke Ring                        GSI (  2) 24/12/20\r\n" +
+	"       0.0       2.8     114.3\r\n" +
+	"   0.0   0.2   0.5   0.7   0.8   0.8   0.8   0.8   0.9   0.9\r\n" +
+	"   0.8   0.7   0.7   0.9   0.8   0.1  -1.5  -3.1  -3.7\r\n" +
+	"      -1.2       1.4     124.7\r\n" +
+	"   2.3   2.1   1.6   1.4   1.4   1.2   0.7   0.4   0.1  -0.1\r\n" +
+	"   0.0   0.2   0.4   0.8   1.3   1.2  -0.5  -3.2  -4.5\r\n"
+
+func TestReadAntennas(t *testing.T) {
+	l, err := ReadAntennas(strings.NewReader(gsi))
+	if err != nil || len(l) != 2 {
+		t.Fatal(len(l), err)
+	}
+	a := l.Receiver("TESTCR.G5       GSI3")
+	if a != l[1] || l.Receiver("TESTCR.G5       GSI ") != l[0] || a.Type != "TESTCR.G5       GSI3" {
+		t.Fatalf("%q", a.Type)
+	}
+	if a.Offset[0] != [3]float64{0.0028, 0, 0.1143} || a.Offset[1] != [3]float64{0.0014, -0.0012, 0.1247} {
+		t.Errorf("位置 %v", a.Offset[:2])
+	}
+	near(t, "L1 仰角 45 度", a.variation(0, 45), 0.9e-3, 1e-15)
+	near(t, "L1 仰角 2.5 度", a.variation(0, 87.5), -3.4e-3, 1e-15)
+	near(t, "L2 仰角 0 度", a.variation(1, 90), -4.5e-3, 1e-15)
+	near(t, "L5 は L2 の値", a.variation(2, 90), -4.5e-3, 1e-15)
+
+	s := line("     1.4            M", "ANTEX VERSION / SYST") + antex()
+	want, _ := ReadANTEX(strings.NewReader(s))
+	if l, err = ReadAntennas(strings.NewReader(s)); err != nil || len(l) == 0 || len(l) != len(want) {
+		t.Errorf("ANTEX: %d 基、%v", len(l), err)
+	}
+	if l, err = ReadAntennas(strings.NewReader("")); err != nil || len(l) != 0 {
+		t.Errorf("空のファイル: %d 基、%v", len(l), err)
+	}
+}
+
+func TestGlobalMapping(t *testing.T) {
+	// GMF.F の見出しにある検算用の値。MJD 55055 は 2009/08/12 0時。
+	at := gtime.Date(2009, 8, 12, 0, 0, 0)
+	pos := coord.Geodetic{Lat: 0.6708665767, Lon: -1.393397187, H: 844.715 + 30}
+	d, w := GlobalMapping(at, pos, 30, coord.AzEl{El: math.Pi/2 - 1.278564131})
+	near(t, "乾燥分", d, 3.425245519339138678, 1e-13)
+	near(t, "湿潤分", w, 3.449589116182419257, 1e-13)
+
+	for _, lat := range []float64{-90, -35, 0, 90} { // 天頂では 1、低仰角では Niell に近い
+		p := coord.Geodetic{Lat: lat * coord.Deg, Lon: 2}
+		d, w = GlobalMapping(at, p, 0, coord.AzEl{El: math.Pi / 2})
+		near(t, "天頂の乾燥分", d, 1, 1e-14)
+		near(t, "天頂の湿潤分", w, 1, 1e-14)
+		low := coord.AzEl{El: 10 * coord.Deg}
+		d, w = GlobalMapping(at, p, 0, low)
+		nd, nw := TroposphereMapping(at, p, low)
+		near(t, "低仰角の乾燥分", d, nd, 0.03)
+		near(t, "低仰角の湿潤分", w, nw, 0.03)
+	}
+	if d, w = GlobalMapping(at, pos, 0, coord.AzEl{}); d != 0 || w != 0 {
+		t.Errorf("仰角 0 度: %g %g", d, w)
+	}
+}

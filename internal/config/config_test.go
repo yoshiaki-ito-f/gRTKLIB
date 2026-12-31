@@ -35,7 +35,7 @@ func TestTable(t *testing.T) {
 			t.Errorf("%s: 単位が度ではありません", it.Name)
 		}
 	}
-	if both != 189 || srv != 53 {
+	if both != 190 || srv != 53 { // MALIB の189件と、加えた pos1-tropmapf
 		t.Errorf("共通 %d 件、rtkrcv 固有 %d 件", both, srv)
 	}
 }
