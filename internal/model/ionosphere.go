@@ -33,8 +33,8 @@ func Klobuchar(t gtime.Time, c *[8]float64, pos coord.Geodetic, a coord.AzEl) fl
 	tt := float64(43200*lam) + tow
 	tt -= float64(math.Floor(tt/86400) * 86400)
 
-	x := 0.53 - a.El/math.Pi
-	slant := 1 + float64(16*x*x*x)
+	low := 0.53 - a.El/math.Pi
+	slant := 1 + float64(16*low*low*low)
 	poly := func(c []float64) float64 {
 		return c[0] + float64(phi*(c[1]+float64(phi*(c[2]+float64(phi*c[3])))))
 	}
