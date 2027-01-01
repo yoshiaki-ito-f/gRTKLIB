@@ -15,7 +15,7 @@ make threshold                         # RTKの合格基準を計測し直す(4�
 
 | 作られるもの | 内容 | 大きさ |
 |---|---|---|
-| `work/golden/` | rnx2rtkpの全体比較。30シナリオの`.pos`、残差と状態(`-y 2`)、PPPの状態ベクトル(`-opkf 1`、2シナリオ) | 95 MB |
+| `work/golden/` | rnx2rtkpの全体比較。36シナリオの`.pos`、残差と状態(`-y 2`)、PPPの状態ベクトル(`-opkf 1`、2シナリオ) | 95 MB |
 | `work/golden-func/` | 関数単位。65関数、18,141件([説明](golden-func.README.md)) | 4.4 MB |
 | `work/golden-decode/` | 解読後の観測、暦、SSR、L6Dの電離層補正。12種類 | 42 MB |
 | `options/` | 設定242件の対応表([説明](options/README.md)) | リポジトリに含む |
@@ -45,11 +45,14 @@ Goの試験は、環境変数`MALIB_GOLDEN_FUNC`(または`testdata/golden-func`
 
 設計書10章の不具合を踏まないよう、信号のL1C/A-L2、`inpstrN-ssr=off`、`pos2-maxbiasdt`、`pos2-maskobj`はシナリオで使っていない。
 
-次の3点は、作る途中で分かったMALIBの動作である。
+次の4点は、作る途中で分かったMALIBの動作である。
 
 - `-opkf`を付けて`file-pppkf`を指定しないと、異常終了する。シナリオでは必ず指定している。
 - RTKでBeiDouを加えると、TID1–STR1では30分間の全エポックで解が出なかった。先頭の3エポックを調べると、最初の単独測位がカイ二乗検定で棄却されていた。`rtk-allsys`では`pos2-ign_chierr=on`にしている。
 - 30秒間隔のデータで`pos1-dynamics=on`にすると、721エポック中706エポックで位置が直前と同じまま動かなかった。1 Hzでは起きないため、`rtk-dynamics`は1 Hzのデータを使っている。
+- 電離層を推定しないPPP(`pos1-ionoopt=dual-freq`など)で`pos2-ionocorr=on`にすると、広域電離層補正を関係のない状態に当て、位置がずれる。`ppp-dualfreq-mizu`はこれを踏んでいて、Go版とは最大1.43 m違う。Go版の試験は、`pos2-ionocorr=off`にした`ppp-dualfreq-noionocorr-mizu`と比べる。
+
+`ppp-option`の6シナリオは、PPPの設定違い(2周波の線形結合、動きのモデル、座標固定、段階的なAR、代替の測位)を確かめるために、あとから加えた。
 
 ## RTKの合格基準
 

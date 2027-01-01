@@ -107,6 +107,40 @@ func (s *State) AddVar(k Key, q float64) {
 	}
 }
 
+// AddCov は共分散に q を足す。対称な相手は変えない。どちらかが未登録なら何もしない。
+func (s *State) AddCov(a, b Key, q float64) {
+	if i, j := s.pos[a], s.pos[b]; i >= 0 && j >= 0 {
+		s.p[int(i)+int(j)*s.ld] += q
+	}
+}
+
+// Move は、位置、速度、加速度がこの順に3つずつ並ぶ k からの9つの状態を、時間 dt だけ進める。
+// 使っていない状態が混じっていれば、何もせず false を返す。
+func (s *State) Move(k Key, dt float64) bool {
+	var r [9]int
+	for i := range r {
+		if r[i] = int(s.pos[k+Key(i)]); r[i] < 0 || !s.active(r[i]) {
+			return false
+		}
+	}
+	half := dt * dt / 2
+	step := func(at func(row int) *float64) {
+		for i := range 3 {
+			p, v, a := at(r[i]), at(r[i+3]), at(r[i+6])
+			*p += float64(dt**v) + float64(half**a)
+			*v += float64(dt * *a)
+		}
+	}
+	step(func(i int) *float64 { return &s.x[i] })
+	for j := range s.keys {
+		step(func(i int) *float64 { return &s.p[i+j*s.ld] })
+	}
+	for j := range s.keys {
+		step(func(i int) *float64 { return &s.p[j+i*s.ld] })
+	}
+	return true
+}
+
 // Drop は状態を取り除く。残りの状態の値、共分散、並び順は変わらない。
 func (s *State) Drop(k Key) {
 	r := int(s.pos[k])

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/bias"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/rinex"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine"
@@ -123,6 +124,7 @@ type data struct {
 	nav         *navstore.Store
 	ref         *engine.Reference
 	corrections []*corrections
+	station     gnss.Station // ローバーの観測点
 	geoid       coord.Geoid
 	geoidFile   io.Closer
 }
@@ -268,6 +270,9 @@ func (j *Job) load(inputs []input, r *report) (*data, error) {
 				case rinex.Observation:
 					j.checkObservations(r, path, &x, rcv, overlap)
 					d.obs = append(d.obs, x.Obs...)
+					if rcv == gnss.Rover {
+						d.station = x.Station
+					}
 				case rinex.ClockFile:
 					if n := len(x.Clocks); n == 0 {
 						r.errorf("%sに値がありません: %s", nameClock, path)
@@ -470,6 +475,21 @@ func (j *Job) loadConfigFiles(r *report, d *data, biases *navstore.Biases, haveB
 			r.errorf("ERPファイルに値がありません: %s", f.EOP)
 		}
 	}
+	if j.Config.Mode != config.Single {
+		d.ref.Station = j.Station
+		if d.ref.Station == "" {
+			d.ref.Station = d.station.Name
+		}
+		d.ref.ERP = &erp
+		read("海洋荷重ファイル", f.BLQ, func(f io.Reader) (err error) {
+			d.ref.Ocean, err = model.ReadBLQ(f, d.ref.Station)
+			return err
+		})
+		if f.BLQ != "" && d.ref.Ocean == nil && j.Config.Tide == config.TideOcean {
+			r.warnf("海洋荷重ファイルに観測点 %q がないため、海洋荷重を補正しません: %s", d.ref.Station, f.BLQ)
+		}
+		j.loadAntennas(r, d, read)
+	}
 	read("仰角マスクファイル", f.Mask, func(f io.Reader) (err error) {
 		d.ref.Mask, err = quality.ReadMask(f, j.Config.MaskObj)
 		return err
@@ -493,4 +513,58 @@ func (j *Job) loadConfigFiles(r *report, d *data, biases *navstore.Biases, haveB
 		d.geoid, d.geoidFile = g, c
 	}
 	return biased
+}
+
+// loadAntennas は、衛星と受信機のアンテナを選ぶ。
+func (j *Job) loadAntennas(r *report, d *data, read func(what, path string, f func(io.Reader) error) bool) {
+	load := func(what, path string) (list model.Antennas) {
+		read(what, path, func(f io.Reader) error {
+			l, err := model.ReadAntennas(f)
+			list = append(list, l...)
+			return err
+		})
+		return list
+	}
+	f, first := &j.Config.Files, d.obs[0].Time
+	sats := load("衛星アンテナファイル", f.SatAnt)
+	d.ref.Antennas = new(ephem.Antennas)
+	missing := 0
+	for i := range d.ref.Antennas {
+		if s := gnss.Sat(i); s.Valid() && j.Config.Systems.Has(s.System()) {
+			d.ref.Antennas[i] = sats.Satellite(s, first)
+		}
+	}
+	seen := map[gnss.Sat]bool{}
+	for i := range d.obs {
+		if s := d.obs[i].Sat; !seen[s] {
+			if seen[s] = true; j.Config.Systems.Has(s.System()) && d.ref.Antennas[s] == nil {
+				missing++
+			}
+		}
+	}
+	if missing > 0 {
+		r.warnf("衛星アンテナの情報が %d 機分ありません。信号の選択と補正が正しくならないことがあります: %s", missing, f.SatAnt)
+	}
+
+	a := &j.Config.Antenna[0]
+	name, sta := a.Type, &d.station
+	d.ref.Delta = a.Delta
+	if name == "*" { // 観測ファイルの見出しに従う
+		name = sta.Antenna
+		if !sta.DeltaECEF {
+			d.ref.Delta = coord.ENU(sta.Delta)
+		} else if sta.Pos.Norm() > 0 {
+			d.ref.Delta = sta.Pos.Geodetic().ToENU(coord.ECEF(sta.Delta))
+		}
+	}
+	if name == "" {
+		return
+	}
+	rcvs := sats
+	if f.RcvAnt != f.SatAnt {
+		rcvs = load("受信アンテナファイル", f.RcvAnt)
+	}
+	if d.ref.Receiver = rcvs.Receiver(name); d.ref.Receiver == nil {
+		r.warnf("受信機のアンテナ %q がないため、位相特性を補正しません: %s", strings.TrimSpace(name), f.RcvAnt)
+	}
 }

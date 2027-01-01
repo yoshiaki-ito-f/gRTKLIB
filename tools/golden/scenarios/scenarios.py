@@ -47,4 +47,12 @@ SCENARIOS = [
     s('ppp-float-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '02:00:00'), ['pos2-armode=off'], group='ppp'),
     s('ppp-static-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '02:00:00'), ['pos1-posmode=ppp-static'], group='ppp'),
     s('ppp-dualfreq-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '02:00:00'), ['pos1-ionoopt=dual-freq', 'pos1-frequency=l1+2', 'pos2-armode=off'], group='ppp'),
+    # 上のシナリオは、広域電離層補正を別の状態に当てるMALIBの不具合を踏んでいる(README参照)
+    s('ppp-dualfreq-noionocorr-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '02:00:00'), ['pos1-ionoopt=dual-freq', 'pos1-frequency=l1+2', 'pos2-armode=off', 'pos2-ionocorr=off'], group='ppp-option'),
+    # PPPの設定違い
+    s('ppp-dynamics-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '01:00:00'), ['pos1-dynamics=dynamics'], group='ppp-option'),
+    s('ppp-fixed-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '00:30:00'), ['pos1-posmode=ppp-fixed', 'ant1-postype=xyz', 'ant1-pos1=-3857171.43', 'ant1-pos2=3108692.75', 'ant1-pos3=4004040.15'], group='ppp-option'),
+    s('ppp-car-instantaneous-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '00:40:00'), ['pos2-car=on', 'pos2-armode=instantaneous'], group='ppp-option'),
+    s('ppp-sub-brdc-mizu', 'pppar_mizu.conf', [MIZU, NAV], (D26, '00:40:00'), ['pos1-subopt=brdc', 'pos2-uncorrbias=0', 'pos1-exclsats='], group='ppp-option'),
+    s('ppp-sub-rt-mizu', 'pppar_mizu.conf', [MIZU, NAV], (D26, '00:40:00'), ['pos1-subopt=rt'], args=['-subssr', L6[0]], group='ppp-option'),
 ]

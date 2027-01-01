@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 bad=0
-for p in mat kf; do
+for p in mat kf lambda; do
 	n=$(GOARCH=arm64 go build -gcflags=-S "./internal/$p" 2>&1 | grep -cE 'FN?M(ADD|SUB)[SD]' || true)
 	if [ "$n" -ne 0 ]; then
 		echo "internal/$p: 積と和をまとめた命令が $n 個あります" >&2

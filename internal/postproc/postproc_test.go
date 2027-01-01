@@ -250,6 +250,48 @@ func TestInputCheck(t *testing.T) {
 	}
 }
 
+// TestPPPCheck は、PPP で使えない設定を測位の前に断り、足りない情報を警告することを確かめる。
+func TestPPPCheck(t *testing.T) {
+	for name, c := range map[string]struct {
+		set    func(*config.Config)
+		filter int
+		want   string // 空なら誤りにならない
+	}{
+		"後ろ向き":     {set: func(c *config.Config) { c.Direction = config.Backward }, want: "前向きの処理"},
+		"1周波":      {set: func(c *config.Config) { c.NumFreq = 1 }, want: "2つ以上の周波数"},
+		"電離層なし":    {set: func(c *config.Config) { c.Iono = config.IonoOff }, want: "pos1-ionoopt"},
+		"出力先が無い":   {filter: 1, want: "file-pppkf"},
+		"PPP ではない": {set: func(c *config.Config) { c.Mode = config.Single }, filter: 1, want: "PPP のモードでだけ"},
+		"足りない情報": {set: func(c *config.Config) {
+			c.Tide, c.Files.BLQ, c.Antenna[0].Type = config.TideOcean, "blq", "NONE"
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := write(t, map[string]string{"rover.obs": obsFile(0, 5), "a.nav": navFile(0), "ocean.blq": "$$ 空\n", "a.atx": "     1.4            M                                       ANTEX VERSION / SYST\nA                                                           PCV TYPE / REFANT\n                                                            END OF HEADER\n"})
+			o := options()
+			o.Mode, o.NumFreq, o.Iono, o.Trop = config.PPPKinematic, 2, config.IonoEstimate, config.TropZTD
+			if c.set != nil {
+				c.set(o)
+			}
+			if o.Files.BLQ != "" {
+				o.Files.BLQ, o.Files.SatAnt, o.Files.RcvAnt = filepath.Join(dir, "ocean.blq"), filepath.Join(dir, "a.atx"), filepath.Join(dir, "a.atx")
+			}
+			msg, err := run(t, dir, &Job{Config: o, FilterLevel: c.filter}, "rover.obs", "a.nav")
+			if c.want != "" {
+				if err == nil || !strings.Contains(err.Error(), c.want) {
+					t.Errorf("誤り %v", err)
+				}
+				return
+			}
+			for _, w := range []string{"warning: 海洋荷重ファイルに観測点 ", "warning: 衛星アンテナの情報が ", "warning: 受信機のアンテナ \"NONE\" がない"} {
+				if err != nil || !strings.Contains(msg, w) {
+					t.Errorf("誤り %v、%q がありません:\n%s", err, w, msg)
+				}
+			}
+		})
+	}
+}
+
 func TestReplaceTime(t *testing.T) {
 	at := gtime.Date(2026, 8, 5, 14, 47, 9)
 	for in, want := range map[string]string{
