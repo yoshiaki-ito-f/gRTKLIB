@@ -68,7 +68,7 @@ func obsFile(from float64, n int) string {
 	var s strings.Builder
 	types := ""
 	for _, c := range "GE" {
-		types += fmt.Sprintf("%-60sSYS / # / OBS TYPES\n", string(c)+"    3 C1C D1C S1C")
+		types += fmt.Sprintf("%-60sSYS / # / OBS TYPES\n", string(c)+"    4 C1C L1C D1C S1C")
 	}
 	fmt.Fprintf(&s, header, "OBSERVATION DATA", "M", types, "")
 	for i := range n {
@@ -77,7 +77,7 @@ func obsFile(from float64, n int) string {
 		c := t.Calendar()
 		fmt.Fprintf(&s, "> %04d %02d %02d %02d %02d%11.7f  0%3d\n", c.Year, c.Month, c.Day, c.Hour, c.Min, c.Sec, len(obs))
 		for _, o := range obs {
-			fmt.Fprintf(&s, "%v%14.3f  %14.3f  %14.3f  \n", o.Sat, o.Signal[0].Range, o.Signal[0].Doppler, 45.0)
+			fmt.Fprintf(&s, "%v%14.3f  %14.3f  %14.3f  %14.3f  \n", o.Sat, o.Signal[0].Range, o.Signal[0].Range*gnss.FreqL1/coord.C, o.Signal[0].Doppler, 45.0)
 		}
 	}
 	return s.String()
@@ -212,6 +212,11 @@ func TestInputCheck(t *testing.T) {
 		"補正の後ろが足りない":  {in: "rover.obs a.nav part.rtcm3", ok: true, want: []string{"warning: RTCM3ファイルが 2026/08/05 00:01:00 - 2026/08/05 00:02:00 の分だけ足りません: part.rtcm3\n"}},
 		"ファイル名の日付が違う": {in: "rover.obs a.nav x_20260101.rtcm3", ok: true, want: []string{"warning: RTCM3ファイルのファイル名の日付が、", ": x_20260101.rtcm3\n"}},
 		"問題なし":        {in: "rover.obs a.nav a.rtcm3", ok: true},
+		"補正と後ろ向き": {in: "rover.obs a.nav a.rtcm3", set: func(c *config.Config) {
+			c.Mode, c.NumFreq, c.Iono, c.Direction = config.PPPKinematic, 2, config.IonoEstimate, config.Combined
+		}, want: []string{"error: RTCM3ファイルの補正は時刻順にしか使えないため、pos1-soltype は forward にしてください: a.rtcm3\n"}},
+		"基準局の指定なし":    {in: "rover.obs a.nav", set: func(c *config.Config) { c.Mode = config.Kinematic }, want: []string{"error: 相対測位には、ローバーの後に、基準局の観測ファイルを指定してください\n"}},
+		"基準局の位置なし":    {in: "rover.obs rover.obs a.nav", set: func(c *config.Config) { c.Mode, c.Antenna[1].PosType = config.Kinematic, config.PosXYZ }, want: []string{"error: 基準局の位置が分かりません: ant2-pos1 から ant2-pos3 に座標を書いてください\n"}},
 		"期間の指定だけで読める": {in: "rover.obs %Y*.nav", job: Job{Start: day}, want: []string{"error: 放送暦ファイルがありません: 2026*.nav\n"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -257,7 +262,6 @@ func TestPPPCheck(t *testing.T) {
 		filter int
 		want   string // 空なら誤りにならない
 	}{
-		"後ろ向き":     {set: func(c *config.Config) { c.Direction = config.Backward }, want: "前向きの処理"},
 		"1周波":      {set: func(c *config.Config) { c.NumFreq = 1 }, want: "2つ以上の周波数"},
 		"電離層なし":    {set: func(c *config.Config) { c.Iono = config.IonoOff }, want: "pos1-ionoopt"},
 		"出力先が無い":   {filter: 1, want: "file-pppkf"},

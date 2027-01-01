@@ -3,12 +3,14 @@ package engine
 import (
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/rtk"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
@@ -99,8 +101,27 @@ func TestSession(t *testing.T) {
 		t.Errorf("衛星不足: %v、%v", r.Reason, r.Solution.Status)
 	}
 
-	c.Mode = config.Kinematic
-	if _, err := NewSession(c, new(Reference)); !errors.Is(err, ErrMode) {
-		t.Errorf("kinematic: %v", err)
+	// 基準局との相対測位。基準局の観測が無ければ、単独測位の解を出すかどうかを設定で選ぶ。
+	c.Mode, c.NumFreq = config.DGPS, 1
+	ref := new(Reference)
+	ref.Base.Pos = pos
+	if s, err = NewSession(c, ref); err != nil {
+		t.Fatal(err)
+	}
+	base := slices.Clone(obs)
+	if r = s.Process(Epoch{Rover: obs, Base: base}, nav); r.Reason != nil || r.Solution.Status != solution.DGPS || r.Base != pos || r.Stat == nil {
+		t.Errorf("DGPS: %v、%v", r.Reason, r.Solution.Status)
+	}
+	if r = s.Process(Epoch{Rover: obs}, nav); !errors.Is(r.Reason, rtk.ErrNoBase) || r.Solution.Status != solution.None || r.Stat != nil {
+		t.Errorf("基準局なし: %v、%v", r.Reason, r.Solution.Status)
+	}
+	c.Output.Single = true
+	if r = s.Process(Epoch{Rover: obs}, nav); r.Reason != nil || r.Solution.Status != solution.Single {
+		t.Errorf("基準局なし、単独測位を出力: %v、%v", r.Reason, r.Solution.Status)
+	}
+
+	c.Iono, c.NumFreq = config.IonoFree, 1
+	if _, err := NewSession(c, ref); err == nil {
+		t.Error("1周波の電離層フリー結合を断りません")
 	}
 }

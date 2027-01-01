@@ -61,6 +61,11 @@ type Filter struct {
 	rows    []hcoef // 状態ごとに並べ替えた計画行列
 	rend    []int
 	inv     mat.Work
+
+	// Stable を真にすると、P = A*P*A' + K*R*K' (A = I-K*H')で共分散を更新し、対称に保つ。
+	// 観測に比べて初期分散がとても大きいときの、桁落ちを防ぐ。
+	Stable bool
+	w, g   []float64
 }
 
 type hcoef struct {
@@ -218,6 +223,11 @@ func (f *Filter) UpdateCov(s *State, o *Obs, cov []float64) error {
 		col[j] += 1
 	}
 
+	if f.Stable {
+		f.stable(s, o, cov, a, p, k, x)
+		return nil
+	}
+
 	// P = A*P
 	if n == n0 {
 		for j := 0; j < n; j++ {
@@ -256,3 +266,38 @@ func (s *State) Hash() uint64 {
 }
 
 func (s *State) active(i int) bool { return s.x[i] != 0 && s.p[i+i*s.ld] > 0 }
+
+// stable は、Stable のときの共分散の更新と、状態 x = x + K*v を行う。A*P*A' + K*R*K' を
+// A*P - (A*P*H - K*R)*K' と書き直すと、H が疎なので計算が少ない。括弧の中は、丸め誤差が無ければ 0。
+func (f *Filter) stable(s *State, o *Obs, cov, a, p, k, dx []float64) {
+	n, m := len(f.idx), o.Len()
+	ap, w := grow(&f.w, n*n), grow(&f.g, n*m)
+	mat.Mul(mat.N, mat.N, n, n, n, 1, a, p, 0, ap)
+	if cov != nil {
+		mat.Mul(mat.N, mat.N, n, m, m, 1, k, cov, 0, w)
+	} else {
+		for j, r := range o.r {
+			for i := range n {
+				w[i+j*n] = k[i+j*n] * r
+			}
+		}
+	}
+	lo := 0
+	for j := range m {
+		col := w[j*n:][:n]
+		for _, c := range f.h[lo:f.hend[j]] {
+			for i, v := range ap[int(c.i)*n:][:n] {
+				col[i] -= float64(v * c.h)
+			}
+		}
+		lo = f.hend[j]
+	}
+	mat.Mul(mat.N, mat.T, n, n, m, 1, w, k, 1, ap)
+	for j, cj := range f.idx {
+		for i, ri := range f.idx[:j+1] {
+			v := (ap[i+j*n] + ap[j+i*n]) / 2
+			s.p[int(ri)+int(cj)*s.ld], s.p[int(cj)+int(ri)*s.ld] = v, v
+		}
+		s.x[cj] = dx[j] + s.x[cj]
+	}
+}

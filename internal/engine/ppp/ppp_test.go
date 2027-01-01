@@ -317,3 +317,20 @@ func TestRecorder(t *testing.T) {
 		t.Error("詳しさ 1 で共分散を書いています")
 	}
 }
+
+// TestSlipDirection は、時刻を遡る処理では、受信機のスリップの知らせを次のエポックで使うことを確かめる。
+func TestSlipDirection(t *testing.T) {
+	for tt, want := range map[float64][4]gnss.LLI{30: {0, 1, 0, 0}, -30: {0, 0, 1, 0}} {
+		s := New(settings(), new(Tables))
+		s.tt = tt
+		tr := new(track)
+		for i, lli := range []gnss.LLI{0, gnss.LLISlip, 0, 0} {
+			tr.signal[0].Slip = 0
+			o := observation{Observation: &gnss.Observation{}, track: tr}
+			o.Signal[0].Phase, o.Signal[0].LLI = 1, lli
+			if s.detectSlip(&o); tr.signal[0].Slip != want[i] {
+				t.Errorf("間隔 %g 秒の %d 番目: %d", tt, i+1, tr.signal[0].Slip)
+			}
+		}
+	}
+}

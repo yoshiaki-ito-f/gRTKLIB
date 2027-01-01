@@ -52,6 +52,26 @@ func goldenCases() []goldenCase {
 		ppp("ppp-sub-brdc-mizu", 40, 81),
 		ppp("ppp-sub-rt-mizu", 40, 80),
 	}
+	station := func(site string) string { return "igs/" + site + "_R_20262170000_01D_30S_MO.rnx" }
+	rtk := func(rover, base string, minutes float64, epochs int, names ...string) {
+		for _, n := range names {
+			list = append(list, goldenCase{name: n, inputs: []string{rover, base, nav}, end: day.Add(minutes * 60), epochs: epochs})
+		}
+	}
+	tid1, str1, str2 := station("TID100AUS"), station("STR100AUS"), station("STR200AUS")
+	const hz1, hz2 = "igs/STR1_1HZ_01H.rnx", "igs/STR2_1HZ_01H.rnx"
+	rtk(tid1, str1, 360, 721, "rtk-tid1-str1", "static-tid1-str1", "dgps-tid1-str1", "fixed-tid1-str1", "rtk-allsys", "rtk-fixhold",
+		"rtk-estiono", "rtk-backward", "rtk-combined")
+	rtk(str2, str1, 360, 721, "rtk-str2-str1", "rtk-instantaneous", "movingbase-str2-str1")
+	rtk(station("TKBG00JPN"), station("TSKB00JPN"), 360, 721, "rtk-tkbg-tskb")
+	rtk(station("DAE200KOR"), station("DAEJ00KOR"), 360, 721, "rtk-dae2-daej")
+	rtk(hz2, hz1, 60, 3600, "rtk-1hz-str2-str1", "rtk-dynamics")
+	rtk(tid1, str1, 60, 121, "rtk-ionofree", "rtk-ztdgrad-tide", "rtk-antenna", "rtk-base-single", "rtk-base-rinexhead", "dgps-combined")
+	rtk(tid1, str1, 60, 1, "static-combined-single", "static-backward-single")
+	rtk(hz2, str1, 20, 1201, "rtk-age", "rtk-interp", "rtk-interp-backward")
+	rtk(hz2, hz1, 10, 601, "rtk-dynamics-combined")
+	rtk(str2, str1, 60, 121, "movingbase-length")
+	list = append(list, ppp("ppp-backward-brdc-mizu", 40, 81), ppp("ppp-combined-brdc-mizu", 40, 81))
 	for i := range list {
 		switch c := &list[i]; c.name {
 		case "ppp-ar-sample-10min", "ppp-ar-mizu":
@@ -123,13 +143,16 @@ func TestGolden(t *testing.T) {
 			for i := range got {
 				g, w := got[i], want[i]
 				d := position(g).Sub(position(w)).Norm()
+				if name == "rtk-combined" && w[5] == "2" { // MALIB は、桁落ちした共分散を重みに使う(tools/golden/README.md)
+					d = 0
+				}
 				largest = max(largest, d)
 				if g[0] != w[0] || g[1] != w[1] || g[5] != w[5] || g[6] != w[6] || !(d <= 0.5e-3) {
 					t.Fatalf("%d エポック目、位置の差 %g m\n%v\n%v", i+1, d, g, w)
 				}
 			}
 			t.Logf("位置の差の最大 %g m", largest)
-			compareStat(t, rows(filepath.Join(dir, "out", "a.pos.stat")), rows(filepath.Join(golden, name, "out.pos.stat")))
+			compareStat(t, rows(filepath.Join(dir, "out", "a.pos.stat")), rows(filepath.Join(golden, name, "out.pos.stat")), c.Mode.Relative())
 			if x.filter > 0 {
 				compareFilter(t, c.Files.Filter, filepath.Join(golden, name, "out.kf"))
 			}
@@ -139,7 +162,7 @@ func TestGolden(t *testing.T) {
 
 // compareStat は、統計の数値が、書式の最終桁の2つ分以内で一致するかどうかを調べる。標準偏差は
 // 比べない(tools/golden/README.md の合格基準)。
-func compareStat(t *testing.T, got, want [][]string) {
+func compareStat(t *testing.T, got, want [][]string, relative bool) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("統計 %d 行、正解は %d 行", len(got), len(want))
@@ -155,7 +178,7 @@ func compareStat(t *testing.T, got, want [][]string) {
 			t.Fatalf("統計の %d 行目の項目数\n%v\n%v", i+1, g, w)
 		}
 		for k := range w {
-			if g[k] == w[k] || w[0] == "$POS" && k >= 7 || w[0] == "$CLK" && k >= 7 {
+			if g[k] == w[k] || !relative && (w[0] == "$POS" || w[0] == "$CLK") && k >= 7 {
 				continue
 			}
 			_, digits, _ := strings.Cut(w[k], ".")
