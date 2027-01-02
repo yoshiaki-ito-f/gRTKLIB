@@ -83,3 +83,19 @@ func CRC24Q(b []byte) uint32 {
 	}
 	return c
 }
+
+// CRC16 は、BINEX で使う16ビットの検査符号(CCITT)を求める。
+func CRC16(b []byte) uint16 {
+	var c uint16
+	for _, x := range b {
+		c ^= uint16(x) << 8
+		for range 8 {
+			if c&0x8000 != 0 {
+				c = c<<1 ^ 0x1021
+			} else {
+				c <<= 1
+			}
+		}
+	}
+	return c
+}

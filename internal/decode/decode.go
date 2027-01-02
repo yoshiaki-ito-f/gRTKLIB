@@ -1,4 +1,4 @@
-// Package decode は、バイト列で届く形式(RTCM3、QZSS L6)の解読器に共通の型を定める。
+// Package decode は、バイト列で届く形式(RTCM3、BINEX、QZSS L6)の解読器に共通の型を定める。
 package decode
 
 import "github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
@@ -21,7 +21,7 @@ type Options struct {
 	// なったときに Clock の時刻を使う。
 	Time  gtime.Time
 	Clock gtime.Clock // nil なら gtime.SystemClock
-	// Codes は、MALIB の RTCM オプション(misc-rtcmopt)。
+	// Codes は、MALIB の受信機オプション(inpstrN の rcvopt、misc-rtcmopt)。
 	Codes string
 }
 

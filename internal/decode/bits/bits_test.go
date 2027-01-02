@@ -48,4 +48,7 @@ func TestReader(t *testing.T) {
 	if g := CRC24Q([]byte("123456789")); g != 0xCDE703 {
 		t.Errorf("CRC %#x", g)
 	}
+	if g := CRC16([]byte("123456789")); g != 0x31C3 {
+		t.Errorf("CRC16 %#x", g)
+	}
 }
