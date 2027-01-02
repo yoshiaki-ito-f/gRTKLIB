@@ -64,7 +64,7 @@ type table struct {
 var loadTable = sync.OnceValue(func() *table {
 	t, err := newTable(optionsJSON, reflect.TypeFor[Config]())
 	if err != nil {
-		panic("config: options.json と Config が合いません: " + err.Error())
+		panic("config: options.json and Config do not match: " + err.Error())
 	}
 	return t
 })
@@ -80,7 +80,7 @@ func newTable(js []byte, typ reflect.Type) (*table, error) {
 		t.byName[it.Name] = it
 	}
 	if len(t.byName) != len(t.items) {
-		return nil, fmt.Errorf("項目名が重複しています")
+		return nil, fmt.Errorf("duplicate option name")
 	}
 	t.paths = make([][]int, len(t.items))
 	if err := t.bind(typ, nil, ""); err != nil {
@@ -88,7 +88,7 @@ func newTable(js []byte, typ reflect.Type) (*table, error) {
 	}
 	for i, p := range t.paths {
 		if p == nil {
-			return nil, fmt.Errorf("%s に対応する欄がありません", t.items[i].Name)
+			return nil, fmt.Errorf("no field for %s", t.items[i].Name)
 		}
 	}
 	return t, nil
@@ -108,7 +108,7 @@ func (t *table) bind(typ reflect.Type, path []int, each string) error {
 		case !hasTag: // 構造体の配列
 			list := strings.Split(names, ",")
 			if len(list) != f.Type.Len() {
-				return fmt.Errorf("%s: each の数が配列の長さと違います", f.Name)
+				return fmt.Errorf("%s: number of each values differs from the array length", f.Name)
 			}
 			for k, n := range list {
 				if err = t.bind(f.Type.Elem(), append(p[:len(p):len(p)], k), n); err != nil {
@@ -118,7 +118,7 @@ func (t *table) bind(typ reflect.Type, path []int, each string) error {
 		case names != "": // 1つのひな型から作る配列
 			list := strings.Split(names, ",")
 			if len(list) != f.Type.Len() {
-				return fmt.Errorf("%s: each の数が配列の長さと違います", f.Name)
+				return fmt.Errorf("%s: number of each values differs from the array length", f.Name)
 			}
 			for k, n := range list {
 				if err = t.set(tag, append(p[:len(p):len(p)], k), n); err != nil {
@@ -128,7 +128,7 @@ func (t *table) bind(typ reflect.Type, path []int, each string) error {
 		case strings.Contains(tag, ",") && !strings.HasSuffix(tag, ",rad"): // 項目を並べた配列
 			list := strings.Split(tag, ",")
 			if len(list) != f.Type.Len() {
-				return fmt.Errorf("%s: 項目の数が配列の長さと違います", f.Name)
+				return fmt.Errorf("%s: number of options differs from the array length", f.Name)
 			}
 			for k, n := range list {
 				if err = t.set(n, append(p[:len(p):len(p)], k), each); err != nil {
@@ -150,10 +150,10 @@ func (t *table) set(tag string, path []int, each string) error {
 	name = strings.ReplaceAll(name, "{}", each)
 	it := t.byName[name]
 	if it == nil {
-		return fmt.Errorf("項目 %q は表にありません", name)
+		return fmt.Errorf("option %q is not in the table", name)
 	}
 	if t.paths[it.index] != nil {
-		return fmt.Errorf("項目 %q が2つの欄に結び付いています", name)
+		return fmt.Errorf("option %q is bound to two fields", name)
 	}
 	it.rad, it.each = rad, each
 	t.paths[it.index] = path

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
 )
@@ -58,7 +58,7 @@ func TestRelative(t *testing.T) {
 				rover = "base.obs" // 名前のあるもの
 			}
 			msg, err := run(t, dir, &Job{Config: c}, rover, "base.obs", "a.nav")
-			if strings.Contains(name, "代用") != strings.Contains(msg, "warning: 基準局の位置が得られないため、単独測位の平均") || strings.Contains(msg, "error") {
+			if strings.Contains(name, "代用") != strings.Contains(msg, "warning: no position for the base station, so the average of single positioning") || strings.Contains(msg, "error:") {
 				t.Errorf("表示:\n%s", msg)
 			} else if err != nil {
 				t.Fatalf("%v\n%s", err, msg)
@@ -221,9 +221,9 @@ func TestLocateErrors(t *testing.T) {
 	c := options()
 	c.Mode = config.Kinematic
 	j := &Job{Config: c}
-	d := &data{ref: new(engine.Reference)}
+	d := &data{Data: new(auxdata.Data)}
 	for p, want := range map[config.PosType]string{
-		config.PosXYZ: "ant2-pos1", config.PosSingle: "単独測位", config.PosFile: "file-staposfile", config.PosRINEX: "見出し", config.PosRTCM: "ant2-postype",
+		config.PosXYZ: "ant2-pos1", config.PosSingle: "single positioning", config.PosFile: "file-staposfile", config.PosRINEX: "observation file header", config.PosRTCM: "ant2-postype",
 	} {
 		c.Antenna[1] = config.Antenna{PosType: p}
 		if _, err := j.locate(d, 1); err == nil || !strings.Contains(err.Error(), want) {

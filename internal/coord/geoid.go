@@ -96,18 +96,18 @@ func OpenGeoid(model GeoidModel, path string) (Geoid, io.Closer, error) {
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ジオイドモデルを開けません: %w", err)
+		return nil, nil, fmt.Errorf("cannot open geoid model: %w", err)
 	}
 	g, err := newGeoid(model, f)
 	if err == nil {
 		// ファイルの大きさが足りるかを、最後の格子点を読んで確かめる。
 		if _, ok := g.at(g.nlon-1, g.nlat-1); !ok {
-			err = errors.New("ファイルが短すぎるか、形式が違います")
+			err = errors.New("file is too short or has a different format")
 		}
 	}
 	if err != nil {
 		f.Close()
-		return nil, nil, fmt.Errorf("ジオイドモデル %s: %w", path, err)
+		return nil, nil, fmt.Errorf("geoid model %s: %w", path, err)
 	}
 	return g, f, nil
 }
@@ -149,7 +149,7 @@ func newGeoid(model GeoidModel, r io.ReaderAt) (*grid, error) {
 				return v, err == nil && v != 999
 			}}, nil
 	}
-	return nil, fmt.Errorf("未知のジオイドモデル: %d", model)
+	return nil, fmt.Errorf("unknown geoid model: %d", model)
 }
 
 // fullRead は、必要なバイト数を読めたかどうかを返す。ReaderAt はちょうど末尾まで

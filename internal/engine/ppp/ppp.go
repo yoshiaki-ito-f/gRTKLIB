@@ -45,22 +45,22 @@ const (
 
 // 解けない理由。
 var (
-	errFewSatellites = errors.New("精密な補正と2周波の位相がそろう衛星が足りません")
-	errResidual      = errors.New("残差の大きい衛星を除いても収まりません")
+	errFewSatellites = errors.New("not enough satellites with precise corrections and dual-frequency phase")
+	errResidual      = errors.New("residuals stay too large after excluding satellites")
 )
 
 // Check は、PPP では解けない設定を調べる。
 func Check(cfg *config.Config) error {
 	switch {
 	case cfg.NumFreq < 2:
-		return errors.New("PPP には2つ以上の周波数が要ります。pos1-frequency を l1+2 以上にしてください")
+		return errors.New("PPP needs two or more frequencies; set pos1-frequency to l1+2 or more")
 	case cfg.Iono == config.IonoOff, cfg.Iono == config.IonoQZSS:
-		return errors.New("PPP では、pos1-ionoopt に brdc、dual-freq、est-stec、ionex-tec のどれかを指定してください")
+		return errors.New("PPP needs pos1-ionoopt to be brdc, dual-freq, est-stec or ionex-tec")
 	case cfg.Trop == config.TropOff:
-		return errors.New("PPP では、pos1-tropopt に saas、est-ztd、est-ztdgrad のどれかを指定してください")
+		return errors.New("PPP needs pos1-tropopt to be saas, est-ztd or est-ztdgrad")
 	}
 	if _, ok := cfg.Antenna[0].Fixed(); !ok && cfg.Mode == config.PPPFixed {
-		return errors.New("ppp-fixed では、ant1-postype に llh か xyz を指定し、ant1-pos1 から ant1-pos3 に座標を書いてください")
+		return errors.New("ppp-fixed needs ant1-postype to be llh or xyz, and coordinates in ant1-pos1 to ant1-pos3")
 	}
 	return nil
 }
@@ -334,7 +334,7 @@ func (s *Solver) run(nav navstore.View, sol *solution.Solution, eph config.EphMo
 			return errFewSatellites
 		}
 		if err := s.filter.Update(s.work, &s.kobs); err != nil {
-			return fmt.Errorf("観測更新ができません: %w", err)
+			return fmt.Errorf("measurement update failed: %w", err)
 		}
 		ok = m.residuals(s.work, postfit)
 	}

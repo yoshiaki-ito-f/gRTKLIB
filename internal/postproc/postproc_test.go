@@ -6,16 +6,15 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits/bitstest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 )
 
 var (
@@ -175,8 +174,10 @@ func TestInputCheck(t *testing.T) {
 		"x_20260101.rtcm3": ssrFile(0, 3), "none.rtcm3": "\x00\x00\x00",
 		"a.sp3": "", "mask.txt": "",
 	}
-	period := "処理期間 2026/08/05 00:00:00 - 2026/08/05 00:02:00"
-	outside := func(what, file string) string { return "error: " + what + "が処理期間外です: " + file + "\n" }
+	period := "period 2026/08/05 00:00:00 - 2026/08/05 00:02:00"
+	outside := func(what, file string) string {
+		return "error: " + what + " is outside the processing period: " + file + "\n"
+	}
 	for name, c := range map[string]struct {
 		in   string
 		job  Job
@@ -185,39 +186,39 @@ func TestInputCheck(t *testing.T) {
 		ok   bool     // 警告だけで続けること
 	}{
 		"無いファイルをまとめて表示": {in: "no.obs no.nav no.l6 no.rtcm3 no.sp3", want: []string{
-			"error: ローバーの観測ファイルがありません: no.obs\n", "error: 放送暦ファイルがありません: no.nav\n",
-			"error: L6ファイルがありません: no.l6\n", "error: RTCM3ファイルがありません: no.rtcm3\n", "error: 精密暦ファイルがありません: no.sp3\n"}},
-		"基準局が無い":      {in: "rover.obs no.obs a.nav", want: []string{"error: 基準局の観測ファイルがありません: no.obs\n"}},
-		"空のファイル":      {in: "rover.obs empty.obs a.nav a.sp3", want: []string{"error: 基準局の観測ファイルが空です: empty.obs\n", "error: 精密暦ファイルが空です: a.sp3\n"}},
-		"読めないファイル":    {in: "rover.obs bad.obs a.nav", want: []string{"error: RINEXファイルが読めません: bad.obs: "}},
-		"設定のファイルが無い":  {in: "rover.obs a.nav", set: func(c *config.Config) { c.Files.EOP, c.Files.Iono = "no.erp", "no.ionex" }, want: []string{"error: ERPファイルがありません: no.erp\n", "error: IONEXファイルがありません: no.ionex\n"}},
-		"* に当てはまらない":  {in: "rover.obs a.nav no*.l6", want: []string{"error: L6ファイルがありません: no*.l6\n"}},
-		"放送暦が別の日":     {in: "rover.obs other.nav", want: []string{outside("放送暦ファイル", "other.nav") + "       ファイル 2026/08/06 ", period}},
-		"基準局が別の日":     {in: "rover.obs base.obs a.nav", want: []string{outside("基準局の観測ファイル", "base.obs"), "ファイル 2026/08/06 00:00:00 - 2026/08/06 00:01:00\n", period}},
-		"補正が別の日":      {in: "rover.obs a.nav other.rtcm3", want: []string{outside("RTCM3ファイル", "other.rtcm3"), "ファイル 2026/08/06 00:00:00 - 2026/08/06 00:02:00\n", period}},
-		"代替の補正が別の日":   {in: "rover.obs a.nav", job: Job{SubstituteSSR: "other.rtcm3"}, want: []string{outside("RTCM3ファイル", "other.rtcm3")}},
-		"代替の補正の種類":    {in: "rover.obs a.nav", job: Job{SubstituteSSR: "a.nav"}, want: []string{"error: 代替の補正は、拡張子が .l6 か .rtcm3 のファイルで指定してください: a.nav\n"}},
-		"観測が期間外":      {in: "rover.obs a.nav", job: Job{Start: day.Add(day2), End: day.Add(day2 + 60)}, want: []string{outside("ローバーの観測ファイル", "rover.obs"), "ファイル 2026/08/05 00:00:00 - 2026/08/05 00:02:00\n", "処理期間 2026/08/06 00:00:00 - 2026/08/06 00:01:00\n"}},
-		"観測の合間だけの期間":  {in: "rover.obs a.nav", job: Job{Start: day.Add(5), End: day.Add(10)}, want: []string{"error: ローバーの観測ファイルに、処理期間 "}},
-		"別の日を2つ同時に":   {in: "rover.obs base.obs other.nav", want: []string{outside("基準局の観測ファイル", "base.obs"), outside("放送暦ファイル", "other.nav")}},
-		"補正の無い補正ファイル": {in: "rover.obs a.nav none.rtcm3", want: []string{"error: RTCM3ファイルに補正がありません: none.rtcm3\n"}},
-		"放送暦の指定なし":    {in: "rover.obs", want: []string{"error: 放送暦がありません"}},
-		"観測の指定なし":     {in: "a.nav", want: []string{"error: ローバーの観測がありません"}},
-		"入力なし":        {want: []string{"error: 入力ファイルがありません"}},
-		"期間が逆":        {in: "rover.obs a.nav", job: Job{Start: day.Add(60), End: day}, want: []string{"error: 処理期間の終わりが始まりより前です"}},
-		"日付の記号に期間なし":  {in: "rover.obs %Y.nav", want: []string{"error: 入力のファイル名に日付の記号"}},
-		"未対応の形式":      {in: "rover.obs a.nav a.sbs a.stat", want: []string{"error: SBASの補正ファイルにはまだ対応していません: a.sbs\n", "error: 局所補正ファイルにはまだ対応していません: a.stat\n"}},
-		"観測の後ろが足りない":  {in: "rover.obs a.nav", job: Job{End: day.Add(600)}, ok: true, want: []string{"warning: ローバーの観測ファイルが 2026/08/05 00:02:30 - 2026/08/05 00:10:00 の分だけ足りません: rover.obs\n"}},
-		"放送暦の前が足りない":  {in: "rover.obs part.nav", ok: true, want: []string{"warning: 放送暦ファイルが 2026/08/05 00:00:00 - 2026/08/05 00:00:0"}},
-		"補正の後ろが足りない":  {in: "rover.obs a.nav part.rtcm3", ok: true, want: []string{"warning: RTCM3ファイルが 2026/08/05 00:01:00 - 2026/08/05 00:02:00 の分だけ足りません: part.rtcm3\n"}},
-		"ファイル名の日付が違う": {in: "rover.obs a.nav x_20260101.rtcm3", ok: true, want: []string{"warning: RTCM3ファイルのファイル名の日付が、", ": x_20260101.rtcm3\n"}},
+			"error: rover observation file not found: no.obs\n", "error: broadcast ephemeris file not found: no.nav\n",
+			"error: L6 file not found: no.l6\n", "error: RTCM3 file not found: no.rtcm3\n", "error: precise ephemeris file not found: no.sp3\n"}},
+		"基準局が無い":      {in: "rover.obs no.obs a.nav", want: []string{"error: base station observation file not found: no.obs\n"}},
+		"空のファイル":      {in: "rover.obs empty.obs a.nav a.sp3", want: []string{"error: base station observation file is empty: empty.obs\n", "error: precise ephemeris file is empty: a.sp3\n"}},
+		"読めないファイル":    {in: "rover.obs bad.obs a.nav", want: []string{"error: cannot read RINEX file: bad.obs: "}},
+		"設定のファイルが無い":  {in: "rover.obs a.nav", set: func(c *config.Config) { c.Files.EOP, c.Files.Iono = "no.erp", "no.ionex" }, want: []string{"error: ERP file not found: no.erp\n", "error: IONEX file not found: no.ionex\n"}},
+		"* に当てはまらない":  {in: "rover.obs a.nav no*.l6", want: []string{"error: L6 file not found: no*.l6\n"}},
+		"放送暦が別の日":     {in: "rover.obs other.nav", want: []string{outside("broadcast ephemeris file", "other.nav") + "       file   2026/08/06 ", period}},
+		"基準局が別の日":     {in: "rover.obs base.obs a.nav", want: []string{outside("base station observation file", "base.obs"), "file   2026/08/06 00:00:00 - 2026/08/06 00:01:00\n", period}},
+		"補正が別の日":      {in: "rover.obs a.nav other.rtcm3", want: []string{outside("RTCM3 file", "other.rtcm3"), "file   2026/08/06 00:00:00 - 2026/08/06 00:02:00\n", period}},
+		"代替の補正が別の日":   {in: "rover.obs a.nav", job: Job{SubstituteSSR: "other.rtcm3"}, want: []string{outside("RTCM3 file", "other.rtcm3")}},
+		"代替の補正の種類":    {in: "rover.obs a.nav", job: Job{SubstituteSSR: "a.nav"}, want: []string{"error: substitute corrections must be a .l6 or .rtcm3 file: a.nav\n"}},
+		"観測が期間外":      {in: "rover.obs a.nav", job: Job{Start: day.Add(day2), End: day.Add(day2 + 60)}, want: []string{outside("rover observation file", "rover.obs"), "file   2026/08/05 00:00:00 - 2026/08/05 00:02:00\n", "period 2026/08/06 00:00:00 - 2026/08/06 00:01:00\n"}},
+		"観測の合間だけの期間":  {in: "rover.obs a.nav", job: Job{Start: day.Add(5), End: day.Add(10)}, want: []string{"error: rover observation file has no observations in the processing period "}},
+		"別の日を2つ同時に":   {in: "rover.obs base.obs other.nav", want: []string{outside("base station observation file", "base.obs"), outside("broadcast ephemeris file", "other.nav")}},
+		"補正の無い補正ファイル": {in: "rover.obs a.nav none.rtcm3", want: []string{"error: RTCM3 file has no corrections: none.rtcm3\n"}},
+		"放送暦の指定なし":    {in: "rover.obs", want: []string{"error: no broadcast ephemeris"}},
+		"観測の指定なし":     {in: "a.nav", want: []string{"error: no rover observations"}},
+		"入力なし":        {want: []string{"error: no input files"}},
+		"期間が逆":        {in: "rover.obs a.nav", job: Job{Start: day.Add(60), End: day}, want: []string{"error: the processing period ends before it starts"}},
+		"日付の記号に期間なし":  {in: "rover.obs %Y.nav", want: []string{"error: input file names with date keywords"}},
+		"未対応の形式":      {in: "rover.obs a.nav a.sbs a.stat", want: []string{"error: SBAS correction file is not supported yet: a.sbs\n", "error: local correction file is not supported yet: a.stat\n"}},
+		"観測の後ろが足りない":  {in: "rover.obs a.nav", job: Job{End: day.Add(600)}, ok: true, want: []string{"warning: rover observation file does not cover 2026/08/05 00:02:30 - 2026/08/05 00:10:00: rover.obs\n"}},
+		"放送暦の前が足りない":  {in: "rover.obs part.nav", ok: true, want: []string{"warning: broadcast ephemeris file does not cover 2026/08/05 00:00:00 - 2026/08/05 00:00:0"}},
+		"補正の後ろが足りない":  {in: "rover.obs a.nav part.rtcm3", ok: true, want: []string{"warning: RTCM3 file does not cover 2026/08/05 00:01:00 - 2026/08/05 00:02:00: part.rtcm3\n"}},
+		"ファイル名の日付が違う": {in: "rover.obs a.nav x_20260101.rtcm3", ok: true, want: []string{"warning: date in the name of the RTCM3 file does not match the processing period ", ": x_20260101.rtcm3\n"}},
 		"問題なし":        {in: "rover.obs a.nav a.rtcm3", ok: true},
 		"補正と後ろ向き": {in: "rover.obs a.nav a.rtcm3", set: func(c *config.Config) {
 			c.Mode, c.NumFreq, c.Iono, c.Direction = config.PPPKinematic, 2, config.IonoEstimate, config.Combined
-		}, want: []string{"error: RTCM3ファイルの補正は時刻順にしか使えないため、pos1-soltype は forward にしてください: a.rtcm3\n"}},
-		"基準局の指定なし":    {in: "rover.obs a.nav", set: func(c *config.Config) { c.Mode = config.Kinematic }, want: []string{"error: 相対測位には、ローバーの後に、基準局の観測ファイルを指定してください\n"}},
-		"基準局の位置なし":    {in: "rover.obs rover.obs a.nav", set: func(c *config.Config) { c.Mode, c.NumFreq, c.Antenna[1].PosType = config.Kinematic, 1, config.PosXYZ }, ok: true, want: []string{"warning: 基準局の位置が得られないため、単独測位の平均(緯度 38.2", "ant2-pos1 から ant2-pos3 に座標がありません\n"}},
-		"期間の指定だけで読める": {in: "rover.obs %Y*.nav", job: Job{Start: day}, want: []string{"error: 放送暦ファイルがありません: 2026*.nav\n"}},
+		}, want: []string{"error: corrections in the RTCM3 file can be used only in time order; set pos1-soltype to forward: a.rtcm3\n"}},
+		"基準局の指定なし":    {in: "rover.obs a.nav", set: func(c *config.Config) { c.Mode = config.Kinematic }, want: []string{"error: relative positioning needs a base station observation file after the rover file\n"}},
+		"基準局の位置なし":    {in: "rover.obs rover.obs a.nav", set: func(c *config.Config) { c.Mode, c.NumFreq, c.Antenna[1].PosType = config.Kinematic, 1, config.PosXYZ }, ok: true, want: []string{"warning: no position for the base station, so the average of single positioning is used (latitude 38.2", "no coordinates in ant2-pos1 to ant2-pos3\n"}},
+		"期間の指定だけで読める": {in: "rover.obs %Y*.nav", job: Job{Start: day}, want: []string{"error: broadcast ephemeris file not found: 2026*.nav\n"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -242,13 +243,13 @@ func TestInputCheck(t *testing.T) {
 					t.Errorf("次の表示がありません: %s", w)
 				}
 			}
-			if c.ok != (err == nil) || !c.ok && !errors.Is(err, ErrInput) {
+			if c.ok != (err == nil) || !c.ok && !errors.Is(err, auxdata.ErrInput) {
 				t.Errorf("誤り %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(dir, "out")); (err == nil) != c.ok {
 				t.Errorf("出力先の状態: %v", err)
 			}
-			if len(c.want) == 0 && msg != "" || c.ok && strings.Contains(msg, "error") || t.Failed() {
+			if len(c.want) == 0 && msg != "" || c.ok && strings.Contains(msg, "error:") || t.Failed() {
 				t.Errorf("表示:\n%s", msg)
 			}
 		})
@@ -262,10 +263,10 @@ func TestPPPCheck(t *testing.T) {
 		filter int
 		want   string // 空なら誤りにならない
 	}{
-		"1周波":      {set: func(c *config.Config) { c.NumFreq = 1 }, want: "2つ以上の周波数"},
+		"1周波":      {set: func(c *config.Config) { c.NumFreq = 1 }, want: "two or more frequencies"},
 		"電離層なし":    {set: func(c *config.Config) { c.Iono = config.IonoOff }, want: "pos1-ionoopt"},
 		"出力先が無い":   {filter: 1, want: "file-pppkf"},
-		"PPP ではない": {set: func(c *config.Config) { c.Mode = config.Single }, filter: 1, want: "PPP のモードでだけ"},
+		"PPP ではない": {set: func(c *config.Config) { c.Mode = config.Single }, filter: 1, want: "only in PPP modes"},
 		"足りない情報": {set: func(c *config.Config) {
 			c.Tide, c.Files.BLQ, c.Antenna[0].Type = config.TideOcean, "blq", "NONE"
 		}},
@@ -287,67 +288,11 @@ func TestPPPCheck(t *testing.T) {
 				}
 				return
 			}
-			for _, w := range []string{"warning: 海洋荷重ファイルに観測点 ", "warning: 衛星アンテナの情報が ", "warning: 受信機のアンテナ \"NONE\" がない"} {
+			for _, w := range []string{"warning: station ", "warning: antenna data is missing for ", "warning: receiver antenna \"NONE\" not found"} {
 				if err != nil || !strings.Contains(msg, w) {
 					t.Errorf("誤り %v、%q がありません:\n%s", err, w, msg)
 				}
 			}
 		})
-	}
-}
-
-func TestReplaceTime(t *testing.T) {
-	at := gtime.Date(2026, 8, 5, 14, 47, 9)
-	for in, want := range map[string]string{
-		"a.obs": "a.obs", "%Y%m%d_%h%M%S": "20260805_144709", "%y%n%H": "26217o", "%W%D": "24303", "%ha%hb%hc%t": "12121245",
-	} {
-		if got := replaceTime(in, at); got != want {
-			t.Errorf("%s: %s、正しくは %s", in, got, want)
-		}
-	}
-	if got := replaceTime("%Y", gtime.Time{}); got != "%Y" {
-		t.Error(got)
-	}
-	got := replacePeriod("%d%H.l6", at, at.Add(10*3600))
-	if len(got) != 11 || got[0] != "05o.l6" || got[10] != "06a.l6" {
-		t.Errorf("%v", got)
-	}
-	if got := replacePeriod("%n.nav", at, at.Add(86400)); !slices.Equal(got, []string{"217.nav", "218.nav"}) {
-		t.Errorf("%v", got)
-	}
-}
-
-func TestExpand(t *testing.T) {
-	dir := write(t, map[string]string{"b1.obs": "", "A1.OBS": "", "a1.nav": "", ".a.obs": ""}) + "/"
-	for in, want := range map[string][]string{
-		"*.obs": {"A1.OBS", "b1.obs"}, "a*": {"A1.OBS", "a1.nav"}, "a*1*v": {"a1.nav"}, "no*": nil, "no.obs": {"no.obs"},
-	} {
-		got := expand(dir + in)
-		for i := range got {
-			got[i] = strings.TrimPrefix(got[i], dir)
-		}
-		if !slices.Equal(got, want) {
-			t.Errorf("%s: %v、正しくは %v", in, got, want)
-		}
-	}
-	for _, c := range []struct {
-		name, pattern string
-		want          bool
-	}{{"abc", "a*c", true}, {"ab", "ab*b", false}, {"abab", "*ab", true}, {"aa", "a*a*a", false}, {"", "*", true}} {
-		if match(c.name, c.pattern) != c.want {
-			t.Errorf("%q と %q", c.name, c.pattern)
-		}
-	}
-}
-
-func TestDateOfName(t *testing.T) {
-	for in, want := range map[string]string{
-		"PRN204L6QZS_20260805000000.l6": "2026/08/05", "2026217L.209.l6": "2026/08/05", "STR1_20262170000_01H.rtcm3": "2026/08/05",
-		"a.l6": "", "x2026999.l6": "",
-	} {
-		d, ok := dateOfName(in)
-		if ok != (want != "") || ok && !strings.HasPrefix(d.Format(0), want) {
-			t.Errorf("%s: %v %v", in, d.Format(0), ok)
-		}
 	}
 }

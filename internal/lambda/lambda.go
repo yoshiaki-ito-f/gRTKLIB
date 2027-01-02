@@ -13,8 +13,8 @@ import (
 
 // 計算できない理由。
 var (
-	ErrNotPositive = errors.New("lambda: 共分散行列が正定値ではありません")
-	ErrTooLong     = errors.New("lambda: 探索が終わりません")
+	ErrNotPositive = errors.New("lambda: covariance matrix is not positive definite")
+	ErrTooLong     = errors.New("lambda: search did not finish")
 )
 
 // maxLoop は、探索の繰り返しの上限。

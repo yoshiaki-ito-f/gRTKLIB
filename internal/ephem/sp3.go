@@ -14,7 +14,7 @@ import (
 )
 
 // ErrSP3 は、SP3 形式でないことを示す。
-var ErrSP3 = errors.New("SP3形式ではありません")
+var ErrSP3 = errors.New("not in SP3 format")
 
 // ReadSP3 は、SP3 形式の精密暦を読んで加える。すべて読んだ後で、p.Sort を呼ぶこと。
 // 速度は使わない。

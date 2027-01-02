@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
@@ -23,7 +24,7 @@ func (e errNoPosition) Error() string { return string(e) }
 
 // locateStations は、相対測位の基準局と、fixed の移動局の位置を求める。設定の方法で位置が得られ
 // なければ、警告して、単独測位の平均を使う。
-func (j *Job) locateStations(r *report, d *data) {
+func (j *Job) locateStations(r *auxdata.Report, d *data) {
 	mode := j.Config.Mode
 	set := func(site int, what string, dst *coord.ECEF) {
 		p, err := j.locate(d, site)
@@ -31,23 +32,23 @@ func (j *Job) locateStations(r *report, d *data) {
 		if errors.As(err, &missing) {
 			if p, err = j.average(d, gnss.Rover+gnss.Receiver(site)); err == nil {
 				g := p.Geodetic()
-				r.warnf("%sの位置が得られないため、単独測位の平均(緯度 %.9f 度、経度 %.9f 度、高さ %.4f m)を使います: %v\n"+
-					"         解の座標には、この位置の誤差(数 m になることがあります)がそのまま入ります",
+				r.Warnf("no position for the %s, so the average of single positioning is used (latitude %.9f deg, longitude %.9f deg, height %.4f m): %v\n"+
+					"         its error (possibly several meters) goes directly into the solutions",
 					what, coord.ToDeg(g.Lat), coord.ToDeg(g.Lon), g.H, missing)
 			} else {
-				err = fmt.Errorf("%v。代わりの単独測位もできません", missing)
+				err = fmt.Errorf("%v; single positioning as a substitute also failed", missing)
 			}
 		}
 		if err != nil {
-			r.errorf("%sの位置が分かりません: %v", what, err)
+			r.Errorf("position of the %s is unknown: %v", what, err)
 		}
 		*dst = p
 	}
 	if mode == config.FixedPos {
-		set(0, "ローバー", &d.ref.RoverPos)
+		set(0, "rover", &d.Ref.RoverPos)
 	}
 	if mode.Relative() && mode != config.MovingBase {
-		set(1, "基準局", &d.ref.Base.Pos)
+		set(1, "base station", &d.Ref.Base.Pos)
 	}
 }
 
@@ -57,7 +58,7 @@ func (j *Job) locate(d *data, site int) (r coord.ECEF, err error) {
 	switch a.PosType {
 	case config.PosLLH, config.PosXYZ:
 		if r, _ = a.Fixed(); r.Norm() < 1e6 {
-			return r, errNoPosition(fmt.Sprintf("ant%d-pos1 から ant%d-pos3 に座標がありません", site+1, site+1))
+			return r, errNoPosition(fmt.Sprintf("no coordinates in ant%d-pos1 to ant%d-pos3", site+1, site+1))
 		}
 		return r, nil
 	case config.PosSingle:
@@ -65,22 +66,22 @@ func (j *Job) locate(d *data, site int) (r coord.ECEF, err error) {
 	case config.PosFile:
 		path := j.Config.Files.StaPos
 		if path == "" {
-			return r, errNoPosition("設定の file-staposfile に、観測点の位置のファイルの指定がありません")
+			return r, errNoPosition("no station position file in file-staposfile")
 		}
 		found := false
-		if err := parse(path, func(f io.Reader) (err error) {
+		if err := auxdata.Parse(path, func(f io.Reader) (err error) {
 			r, found, err = readStation(f, sta.Name)
 			return err
 		}); err != nil {
-			return r, fmt.Errorf("観測点の位置のファイルが読めません: %s: %w", path, err)
+			return r, fmt.Errorf("cannot read station position file: %s: %w", path, err)
 		}
 		if !found {
-			return r, errNoPosition(fmt.Sprintf("観測点の位置のファイルに %q がありません: %s", sta.Name, path))
+			return r, errNoPosition(fmt.Sprintf("%q is not in the station position file: %s", sta.Name, path))
 		}
 		return r, nil
 	case config.PosRINEX:
 		if sta.Pos.Norm() <= 0 {
-			return r, errNoPosition("観測ファイルの見出しに位置がありません")
+			return r, errNoPosition("no position in the observation file header")
 		}
 		delta := coord.ECEF(sta.Delta)
 		if !sta.DeltaECEF {
@@ -91,12 +92,12 @@ func (j *Job) locate(d *data, site int) (r coord.ECEF, err error) {
 		}
 		return r, nil
 	}
-	return r, errNoPosition(fmt.Sprintf("後処理では、ant%d-postype の rtcm と raw を使えません", site+1))
+	return r, errNoPosition(fmt.Sprintf("ant%d-postype rtcm and raw cannot be used in post-processing", site+1))
 }
 
 // average は、受信機 rcv の単独測位の平均を返す。1秒より細かい観測は、整数秒だけを使う。
 func (j *Job) average(d *data, rcv gnss.Receiver) (r coord.ECEF, err error) {
-	s := spp.New(j.Config, d.ref.Tables.Tables)
+	s := spp.New(j.Config, d.Ref.Tables.Tables)
 	var sol solution.Solution
 	n := 0
 	for _, e := range j.epochs(d.obs, rcv) {
@@ -112,7 +113,7 @@ func (j *Job) average(d *data, rcv gnss.Receiver) (r coord.ECEF, err error) {
 		n++
 	}
 	if n == 0 {
-		return r, errors.New("単独測位ができません")
+		return r, errors.New("single positioning failed")
 	}
 	for i := range r {
 		r[i] /= float64(n)

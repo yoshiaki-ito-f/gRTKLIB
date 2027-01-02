@@ -148,7 +148,7 @@ func (s Sat) String() string {
 // 数字だけなら GPS(1〜32)、SBAS(120〜158)、QZSS(193〜202)の PRN とみなす。
 func ParseSat(id string) (Sat, error) {
 	t := strings.TrimSpace(id)
-	bad := func() (Sat, error) { return 0, fmt.Errorf("衛星名として読めません: %q", id) }
+	bad := func() (Sat, error) { return 0, fmt.Errorf("invalid satellite name: %q", id) }
 	if t == "" {
 		return bad()
 	}

@@ -124,7 +124,7 @@ func (j *Job) process(d *data, out *output) error {
 
 // pass は、全エポックを1つの向きに処理し、解があれば emit に渡す。final は、PPP の状態を記録すること。
 func (j *Job) pass(d *data, out *output, rover, base []epoch, backward, final bool, emit func(*located) error) error {
-	s, err := engine.NewSession(j.Config, d.ref)
+	s, err := engine.NewSession(j.Config, &d.Ref)
 	if err != nil {
 		return err
 	}

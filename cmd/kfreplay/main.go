@@ -69,7 +69,7 @@ func load(path string) (ops []op, nx int) {
 			o.hash = binary.LittleEndian.Uint64(b[i:])
 			i += 8
 		default:
-			fmt.Fprintf(os.Stderr, "%s: 不明な操作 %d(位置 %d)\n", path, o.kind, i)
+			fmt.Fprintf(os.Stderr, "%s: unknown operation %d (offset %d)\n", path, o.kind, i)
 			os.Exit(1)
 		}
 		ops = append(ops, o)
@@ -79,7 +79,7 @@ func load(path string) (ops []op, nx int) {
 
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: kfreplay 記録ファイル")
+		fmt.Fprintln(os.Stderr, "usage: kfreplay file")
 		os.Exit(2)
 	}
 	ops, nx := load(os.Args[1])
@@ -132,7 +132,7 @@ func main() {
 	}
 	total := time.Since(t0) - tCheck
 	ms := func(d time.Duration) float64 { return d.Seconds() * 1e3 / float64(epochs) }
-	fmt.Printf("Go: epochs=%d filters=%d n(avg/max)=%d/%d m(avg/max)=%d/%d 不一致=%d\n",
+	fmt.Printf("Go: epochs=%d filters=%d n(avg/max)=%d/%d m(avg/max)=%d/%d mismatches=%d\n",
 		epochs, filters, sumN/filters, maxN, sumM/filters, maxM, bad)
 	fmt.Printf("Go: ms/epoch total=%.3f state=%.3f copy=%.3f filter=%.3f\n", ms(total), ms(tState), ms(tCopy), ms(tFilter))
 	if bad > 0 {

@@ -93,6 +93,13 @@ func NewSession(cfg *config.Config, ref *Reference) (*Session, error) {
 // PPP は、PPP の計算を返す。PPP のモードでなければ nil。
 func (s *Session) PPP() *ppp.Solver { return s.ppp }
 
+// SetBase は、次のエポックから使う基準局の位置を変える。相対測位でなければ何もしない。
+func (s *Session) SetBase(pos coord.ECEF) {
+	if s.rtk != nil {
+		s.rtk.SetBase(pos)
+	}
+}
+
 // Process は1エポックを処理する。返す結果は、次の Process で上書きされる。
 func (s *Session) Process(ep Epoch, nav navstore.View) *Result {
 	s.rover = append(s.rover[:0], ep.Rover...)

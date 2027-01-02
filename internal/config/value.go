@@ -18,14 +18,14 @@ type warnOnly struct{ msg string }
 func (w warnOnly) Error() string { return w.msg }
 
 // ErrTooLong は、文字列が MALIB の格納先に入らないことを示す。
-var ErrTooLong = errors.New("文字列が長すぎます")
+var ErrTooLong = errors.New("string too long")
 
 // Set は項目 name に、設定ファイルの書式の値 s を入れる。
 // 値として読めなければ誤りを返し、元の値を保つ。
 func (c *Config) Set(name, s string) error {
 	it, ok := Lookup(name)
 	if !ok {
-		return fmt.Errorf("知らない項目 %q", name)
+		return fmt.Errorf("unknown option %q", name)
 	}
 	err := c.set(it, s)
 	if _, ok := err.(warnOnly); ok {
@@ -78,23 +78,23 @@ func (c *Config) set(it *Item, s string) error {
 	case reflect.Int:
 		n, err := strconv.ParseInt(t, 10, 32)
 		if err != nil {
-			return fmt.Errorf("整数として読めません: %q", s)
+			return fmt.Errorf("not an integer: %q", s)
 		}
 		v.SetInt(n)
 	case reflect.Uint16:
 		n, err := strconv.ParseUint(t, 10, 16)
 		if err != nil {
-			return fmt.Errorf("0 以上の整数として読めません: %q", s)
+			return fmt.Errorf("not a non-negative integer: %q", s)
 		}
 		v.SetUint(n)
 		for _, b := range it.Bits {
 			n &^= uint64(b.Value)
 		}
 		if n != 0 {
-			return warnOnly{fmt.Sprintf("意味のないビット %d が立っています", n)}
+			return warnOnly{fmt.Sprintf("undefined bit %d is set", n)}
 		}
 	default:
-		panic("config: 扱えない型です: " + it.Name)
+		panic("config: unsupported type: " + it.Name)
 	}
 	return nil
 }
@@ -106,11 +106,11 @@ func setString(v reflect.Value, it *Item, s string) error {
 		// MALIB は長さを調べない(8文字以上で隣の設定を壊す)。Go版は4種類すべてを書ける4文字までとする。
 		limit = 4
 		if i := strings.IndexFunc(s, func(r rune) bool { return !strings.ContainsRune("STVX", r) }); i >= 0 {
-			err = warnOnly{fmt.Sprintf("S、T、V、X 以外の文字があります: %q", s)}
+			err = warnOnly{fmt.Sprintf("characters other than S, T, V and X: %q", s)}
 		}
 	}
 	if limit > 0 && len(s) > limit {
-		return fmt.Errorf("%w(%d バイト、上限 %d バイト)", ErrTooLong, len(s), limit)
+		return fmt.Errorf("%w (%d bytes, limit %d bytes)", ErrTooLong, len(s), limit)
 	}
 	v.SetString(s)
 	return err
@@ -119,7 +119,7 @@ func setString(v reflect.Value, it *Item, s string) error {
 // enumValue は名前または番号から値を求める。
 func (it *Item) enumValue(s string) (int, error) {
 	if s == "" {
-		return it.Enum[0].Value, warnOnly{fmt.Sprintf("値が空なので %s とします", it.Enum[0].Name)}
+		return it.Enum[0].Value, warnOnly{fmt.Sprintf("empty value, using %s", it.Enum[0].Name)}
 	}
 	for _, e := range it.Enum {
 		if e.Name == s || strconv.Itoa(e.Value) == s {
@@ -130,13 +130,13 @@ func (it *Item) enumValue(s string) (int, error) {
 	for _, e := range it.Enum {
 		names = append(names, e.Name)
 	}
-	return 0, fmt.Errorf("選べない値 %q(%s のどれか)", s, strings.Join(names, "、"))
+	return 0, fmt.Errorf("invalid value %q (must be one of %s)", s, strings.Join(names, "、"))
 }
 
 func parseFloat(s string) (float64, error) {
 	f, err := strconv.ParseFloat(s, 64)
 	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
-		return 0, fmt.Errorf("数値として読めません: %q", s)
+		return 0, fmt.Errorf("not a number: %q", s)
 	}
 	return f, nil
 }
@@ -148,7 +148,7 @@ func parseList(dst []float64, s string) error {
 	if strings.TrimSpace(s) != "" {
 		f := strings.Split(s, ",")
 		if len(f) > len(dst) {
-			warn = warnOnly{fmt.Sprintf("値が %d 個を超えた分は使いません", len(dst))}
+			warn = warnOnly{fmt.Sprintf("values after the first %d are ignored", len(dst))}
 			f = f[:len(dst)]
 		}
 		for i, x := range f {
@@ -165,7 +165,7 @@ func parseList(dst []float64, s string) error {
 
 func parseOverrides(dst *SatOverrides, s string, it *Item) error {
 	if len(s) > it.MaxBytes {
-		return fmt.Errorf("%w(%d バイト、上限 %d バイト)", ErrTooLong, len(s), it.MaxBytes)
+		return fmt.Errorf("%w (%d bytes, limit %d bytes)", ErrTooLong, len(s), it.MaxBytes)
 	}
 	*dst = SatOverrides{}
 	var bad []string
@@ -182,7 +182,7 @@ func parseOverrides(dst *SatOverrides, s string, it *Item) error {
 		}
 	}
 	if bad != nil {
-		return warnOnly{"衛星番号として読めないので飛ばします: " + strings.Join(bad, " ")}
+		return warnOnly{"skipped, not a satellite number: " + strings.Join(bad, " ")}
 	}
 	return nil
 }
@@ -211,11 +211,11 @@ func parseThreshold(dst *[gnss.MaxBands][17]float64, s, sys string) error {
 	}
 	sig, list, ok := strings.Cut(s, "=")
 	if !ok {
-		return fmt.Errorf("「信号=値,値,…」の形ではありません: %q", s)
+		return fmt.Errorf("not in the form \"signal=value,value,...\": %q", s)
 	}
 	i := gnss.WeightIndex(thresholdSystem[sys], gnss.ParseCode(strings.TrimSpace(sig)))
 	if i < 0 {
-		return fmt.Errorf("しきい値を設定できない信号です: %q", sig)
+		return fmt.Errorf("no threshold can be set for this signal: %q", sig)
 	}
 	return parseList(dst[i][:], list)
 }

@@ -63,7 +63,7 @@ func (c *Config) reset(use func(*Item) bool) {
 
 func (c *Config) mustSet(it *Item, s string) {
 	if err := c.set(it, s); err != nil {
-		panic(fmt.Sprintf("config: %s の既定値 %q が不正です: %v", it.Name, s, err))
+		panic(fmt.Sprintf("config: invalid default for %s: %q: %v", it.Name, s, err))
 	}
 }
 
@@ -103,20 +103,20 @@ func (c *Config) Read(r io.Reader, file string, cmd Command) (warns []Warning, e
 			continue
 		}
 		if !utf8.ValidString(text) {
-			return warns, fmt.Errorf("%s:%d: UTF-8 として読めない文字があります", file, line)
+			return warns, fmt.Errorf("%s:%d: invalid UTF-8", file, line)
 		}
 		name, value, ok := strings.Cut(text, "=")
 		name = trimRight(name)
 		if !ok {
-			warn("「項目 = 値」の形ではありません: %q", name)
+			warn("not in the form \"item = value\": %q", name)
 			continue
 		}
 		it, ok := Lookup(name)
 		if !ok {
 			if exOnly[name] {
-				warn("%s は未対応です(RTKLIB EX の項目)", name)
+				warn("%s is not supported (RTKLIB EX option)", name)
 			} else {
-				warn("知らない項目 %q", name)
+				warn("unknown option %q", name)
 			}
 			continue
 		}
@@ -142,7 +142,7 @@ func trimRight(s string) string { return strings.TrimRight(s, " \t\r\v\f") }
 func Load(path string, cmd Command) (*Config, []Warning, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("設定ファイルを開けません: %w", err)
+		return nil, nil, fmt.Errorf("cannot open configuration file: %w", err)
 	}
 	defer f.Close()
 	c := Default()
@@ -210,9 +210,9 @@ func (c *Config) Check(cmd Command) error {
 		n := c.format(it)[0]
 		for _, e := range it.Enum {
 			if e.Name == n && e.Scope != scopeRequired {
-				what := "まだ対応していません"
+				what := "not supported yet"
 				if e.Scope == scopeUnsupported {
-					what = "対応しない形式です"
+					what = "unsupported format"
 				}
 				errs = append(errs, fmt.Errorf("%s=%s: %s", it.Name, n, what))
 			}

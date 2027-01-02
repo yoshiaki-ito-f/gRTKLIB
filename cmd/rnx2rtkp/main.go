@@ -19,49 +19,50 @@ import (
 
 const version = "rnx2rtkp(gRTKLIB ver.0.1.0)"
 
-const usage = `使い方: rnx2rtkp [オプション]... ファイル [...]
+const usage = `usage: rnx2rtkp [option]... file [...]
 
-最初の観測ファイルをローバー、2番目を基準局の観測とします。ほかに、RINEX の放送暦、
-精密時計、SP3、L6(MADOCA-PPP)、RTCM3 のファイルを指定できます。-k の設定より、ほかの
-オプションを優先します。ファイル名には * と、%Y などの日付の記号を使えます。
+The first observation file is the rover and the second is the base station. RINEX
+broadcast ephemeris, precise clock, SP3, L6 (MADOCA-PPP) and RTCM3 files can also be
+given. Other options take precedence over the file given with -k. File names may
+contain * and date keywords such as %Y.
 
- -?              この説明を表示
- -k file         設定ファイル
- -o file         解のファイル [標準出力]
- -ts ds ts       処理の開始日時 (ds=y/m/d ts=h:m:s) [観測の先頭]
- -te de te       処理の終了日時 (de=y/m/d te=h:m:s) [観測の末尾]
- -ti tint        処理の間隔(秒) [すべて]
- -p mode         測位モード (0:single,1:dgps,2:kinematic,3:static,4:moving-base,
+ -?              print this help
+ -k file         configuration file
+ -o file         solution file [stdout]
+ -ts ds ts       start date and time (ds=y/m/d ts=h:m:s) [start of observations]
+ -te de te       end date and time (de=y/m/d te=h:m:s) [end of observations]
+ -ti tint        processing interval (s) [all]
+ -p mode         positioning mode (0:single,1:dgps,2:kinematic,3:static,4:moving-base,
                  5:fixed,6:ppp-kinematic,7:ppp-static) [2]
- -m mask         仰角マスク(度) [15]
- -sys s[,s...]   衛星系 (G:GPS,R:GLONASS,E:Galileo,J:QZSS,C:BeiDou,I:NavIC) [G,R]
- -f freq         相対測位で使う周波数の数 [2]
- -v thres        アンビギュイティ決定の比検定のしきい値 [3.0]
- -b              後ろ向きの処理
- -c              前向きと後ろ向きの結合
- -i              エポックごとのアンビギュイティ決定
- -h              アンビギュイティの固定と保持
- -e              解を ECEF の x/y/z で出力
- -a              解を基線の東/北/上で出力
- -n              解を NMEA-0183 で出力
- -g              緯度と経度を度分秒で出力
- -t              時刻を yyyy/mm/dd hh:mm:ss.ss で出力 [GPS週と秒]
- -u              時刻を UTC で出力 [GPST]
- -d col          時刻の小数点以下の桁数 [3]
- -s sep          区切り文字 [空白]
- -r x y z        基準局の ECEF 座標(m)。fixed ではローバーの座標
- -l lat lon hgt  基準局の緯度と経度(度)、高さ(m)。fixed ではローバーの座標
- -ign_chierr     カイ二乗検定の結果を無視
- -sta staname    観測点の名前 [RINEX の観測点名]
- -subssr file    代替の補正のファイル
- -opkf level     PPP の状態を file-pppkf に出力 (0:なし,1:値,2:値と分散,
-                 3:さらに最後の共分散行列) [0]
- -y level        統計の出力 (0:なし,1:状態,2:残差) [0]
- -ver            版を表示
+ -m mask         elevation mask (deg) [15]
+ -sys s[,s...]   satellite systems (G:GPS,R:GLONASS,E:Galileo,J:QZSS,C:BeiDou,I:NavIC) [G,R]
+ -f freq         number of frequencies for relative positioning [2]
+ -v thres        ratio test threshold for ambiguity resolution [3.0]
+ -b              backward processing
+ -c              combined forward and backward processing
+ -i              instantaneous ambiguity resolution
+ -h              fix and hold ambiguities
+ -e              output solutions in ECEF x/y/z
+ -a              output solutions in baseline east/north/up
+ -n              output solutions in NMEA-0183
+ -g              output latitude and longitude in degrees, minutes and seconds
+ -t              output time as yyyy/mm/dd hh:mm:ss.ss [GPS week and seconds]
+ -u              output time in UTC [GPST]
+ -d col          number of decimals of time [3]
+ -s sep          field separator [space]
+ -r x y z        base station ECEF coordinates (m), or the rover's for fixed
+ -l lat lon hgt  base station latitude, longitude (deg) and height (m), or the rover's for fixed
+ -ign_chierr     ignore the result of the chi-square test
+ -sta staname    station name [name in RINEX]
+ -subssr file    substitute correction file
+ -opkf level     output PPP states to file-pppkf (0:off,1:values,2:values and variances,
+                 3:also the final covariance matrix) [0]
+ -y level        output statistics (0:off,1:states,2:residuals) [0]
+ -ver            print version
 `
 
 // errUsage は、引数が正しくないことを示す。
-var errUsage = errors.New("引数が正しくありません。-? で使い方を表示します")
+var errUsage = errors.New("invalid argument (-? for help)")
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
@@ -170,12 +171,12 @@ func parse(job *postproc.Job, args []string) (done bool, err error) {
 			c.Output.Stat = config.StatLevel(p.int(0, 2))
 		case "-x":
 			if p.int(0, 5) > 0 {
-				fmt.Fprintln(job.Stderr, "warning: -x のデバッグ出力はありません。無視します")
+				fmt.Fprintln(job.Stderr, "warning: -x (debug trace) is not available and is ignored")
 			}
 		case "-opkf":
 			job.FilterLevel = p.int(0, 3)
 		case "-sbfatt", "-sbfimu", "-ubxins":
-			return false, fmt.Errorf("%s(慣性航法の統合)にはまだ対応していません", name)
+			return false, fmt.Errorf("%s (INS integration) is not supported yet", name)
 		case "-ver":
 			fmt.Fprintln(job.Stderr, version)
 			return true, nil
@@ -198,14 +199,14 @@ type parser struct {
 
 func (p *parser) fail(value string) {
 	if p.err == nil {
-		p.err = fmt.Errorf("%s の値 %q を読めません", p.name, value)
+		p.err = fmt.Errorf("%s: invalid value %q", p.name, value)
 	}
 }
 
 func (p *parser) text() string {
 	if len(p.args) == 0 {
 		if p.err == nil {
-			p.err = fmt.Errorf("%s の値がありません", p.name)
+			p.err = fmt.Errorf("%s: missing value", p.name)
 		}
 		return ""
 	}
