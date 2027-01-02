@@ -3,6 +3,7 @@ package stream
 import (
 	"bufio"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -108,7 +109,11 @@ func openReplay(path string, o Options) (*replay, error) {
 		return nil, err
 	}
 	r := &replay{opt: opt, speed: opt.speed, start: int64(opt.start * 1000), name: paths.Replace(opt.path, o.Clock.GPST()), closed: make(chan struct{})}
-	if r.f, err = os.Open(r.name); err != nil {
+	if opt.path == "" && o.Stdin != nil {
+		if r.name, r.f = "stdin", o.Stdin; opt.tag {
+			return nil, errors.New("standard input has no time-tag file")
+		}
+	} else if r.f, err = os.Open(r.name); err != nil {
 		return nil, fmt.Errorf("cannot open file: %w", err)
 	}
 	if st, err := r.f.Stat(); err == nil && st.IsDir() {
@@ -202,7 +207,13 @@ func (r *replay) next() (Chunk, error) {
 			n = min(n, r.until-r.pos)
 		}
 	}
-	k, err := io.ReadFull(r.f, r.buf[:n])
+	var k int
+	var err error
+	if r.tag == nil { // 標準入力などでは、届いた分だけを渡す
+		k, err = io.ReadAtLeast(r.f, r.buf[:n], 1)
+	} else {
+		k, err = io.ReadFull(r.f, r.buf[:n])
+	}
 	if k == 0 {
 		r.mu.Lock()
 		r.msg = "end"

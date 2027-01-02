@@ -18,6 +18,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/binex/binextest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/eventlog"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/rtserver"
@@ -115,7 +116,7 @@ func newApp(t *testing.T, text string) (*App, string) {
 	if err != nil || len(w) > 0 {
 		t.Fatal(w, err)
 	}
-	a := NewApp("rtkrcv", path, c, rtserver.Options{Virtual: true, Keep: rtserver.NewKeep(), Log: rtserver.NewLog(nil, 0)})
+	a := NewApp("rtkrcv", path, c, rtserver.Options{Virtual: true, Keep: rtserver.NewKeep(), Log: eventlog.New(nil, 0)})
 	t.Cleanup(func() { _, _ = a.Stop() })
 	return a, dir
 }
@@ -364,7 +365,7 @@ func TestHidePassword(t *testing.T) {
 	for in, want := range map[string]string{
 		"user:p@ss@host:2101/MNT": "user:***@host:2101/MNT", ":pw@host/MNT": ":***@host/MNT", "user@host/MNT": "user@host/MNT", "/a/b": "/a/b",
 	} {
-		if got := hidePassword(in); got != want {
+		if got := stream.HidePassword(in); got != want {
 			t.Errorf("%s: %s", in, got)
 		}
 	}

@@ -26,6 +26,25 @@ func parseAddress(path string) (a address) {
 	return a
 }
 
+// HidePassword は、path のうち、NTRIP のパスワードを隠す。
+func HidePassword(path string) string {
+	at := strings.LastIndexByte(path, '@')
+	if at < 0 {
+		return path
+	}
+	user, _, ok := strings.Cut(path[:at], ":")
+	if !ok {
+		return path
+	}
+	return user + ":***" + path[at:]
+}
+
+// FileName は、ファイルのパスから、::T などの指定を除く。
+func FileName(path string) string {
+	name, _, _ := strings.Cut(path, "::")
+	return name
+}
+
 // checkPort は、ポートの番号が正しいことを確かめる。
 func checkPort(s, path string) error {
 	if n, err := strconv.Atoi(s); err != nil || n < 0 || n > 65535 {

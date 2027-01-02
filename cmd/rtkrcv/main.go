@@ -17,6 +17,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/console"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/eventlog"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/paths"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/rtserver"
@@ -156,7 +157,7 @@ func start(args []string, stdout, stderr io.Writer) error {
 		defer t.Close()
 		trace = t
 	}
-	o.Log = rtserver.NewLog(trace, rtserver.Level(f.trace))
+	o.Log = eventlog.New(trace, rtserver.Level(f.trace))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGUSR2)
 	defer stop()

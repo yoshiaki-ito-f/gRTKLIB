@@ -87,7 +87,7 @@ type serial struct {
 	relay *server // nil なら配らない
 }
 
-func openSerial(path string, o Options) (port, error) {
+func openSerial(path string, mode Mode, o Options) (port, error) {
 	p, err := parseSerialPath(path)
 	if err != nil {
 		return nil, err
@@ -112,7 +112,7 @@ func openSerial(path string, o Options) (port, error) {
 		c, err := openDevice(&p)
 		return c, nil, err
 	}
-	s.start(Read, first)
+	s.start(mode, first)
 	return s, nil
 }
 

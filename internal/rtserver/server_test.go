@@ -6,7 +6,6 @@ import (
 	"math"
 	"net"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +15,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/binex/binextest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/eventlog"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
@@ -97,7 +97,7 @@ func start(t *testing.T, o Options) (*Server, *bytes.Buffer) {
 		o.Keep = NewKeep()
 	}
 	if o.Log == nil {
-		o.Log = NewLog(nil, 0)
+		o.Log = eventlog.New(nil, 0)
 	}
 	s, err := Start(o)
 	if err != nil {
@@ -199,7 +199,7 @@ func TestStartErrors(t *testing.T) {
 		out := dir + "/out.pos"
 		c := testConfig(t, x.text+"outstr1-type=file\noutstr1-path="+out+"\n")
 		var msg bytes.Buffer
-		s, err := Start(Options{Config: c, Virtual: true, Keep: NewKeep(), Log: NewLog(nil, 0), Message: &msg})
+		s, err := Start(Options{Config: c, Virtual: true, Keep: NewKeep(), Log: eventlog.New(nil, 0), Message: &msg})
 		if err == nil {
 			_ = s.Stop()
 		}
@@ -428,33 +428,5 @@ func TestStationPos(t *testing.T) {
 	sta.DeltaECEF = true
 	if d := stationPos(sta).Sub(sta.Pos); d.Sub(coord.ECEF{-8, 2, 3}).Norm() > 1e-6 {
 		t.Error(d)
-	}
-}
-
-func TestReadCommands(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "x")
-	if err := os.WriteFile(path, []byte("A\nB\n@\nC\n@\nD #5000\nE\n\n@x\nF\n"), 0o666); err != nil {
-		t.Fatal(err)
-	}
-	c, err := readCommands(path)
-	if err != nil || c.start != "A\nB\n" || c.stop != "C\n" || len(c.periodic) != 2 || c.periodic[0] != (periodicCommand{text: "D", period: 5000}) ||
-		c.periodic[1] != (periodicCommand{text: "E", period: 1000}) {
-		t.Errorf("%+v %v", c, err)
-	}
-}
-
-func TestLog(t *testing.T) {
-	var b bytes.Buffer
-	l := NewLog(&b, Warning)
-	for i := range logSize + 5 {
-		l.Printf(Warning, "t", "%d", i)
-	}
-	l.Printf(Info, "t", "x")
-	all, next := l.Since(0)
-	if next != logSize+5 || all[len(all)-1] != "t warning: 1004" || len(all) > logSize || strings.Contains(b.String(), "x") {
-		t.Errorf("%d %d %s", len(all), next, all[len(all)-1])
-	}
-	if more, _ := l.Since(next); len(more) != 0 || l.End() != next {
-		t.Error(more)
 	}
 }

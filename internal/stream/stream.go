@@ -1,6 +1,6 @@
-// Package stream は、ファイル、TCP、NTRIP、シリアルの入出力を同じ形で扱う。パスの書き方は MALIB と同じ。
+// Package stream は、ファイル、TCP、UDP、NTRIP、シリアルの入出力を同じ形で扱う。パスの書き方は MALIB と同じ。
 //
-// 切れた接続は、間を空けてつなぎ直す。書き込みは待たない。相手が遅くて送れないデータは捨てる。
+// 切れた接続は、間を空けてつなぎ直す。Write は待たない。相手が遅くて送れないデータは捨てる。
 package stream
 
 import (
@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,12 +18,13 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 )
 
-// Mode は、読むか書くか。ファイルのほかは、どちらでも両方できる。
+// Mode は、読むか書くか。ファイルと UDP のほかは、Read でも書ける。Write では、届いたデータを捨てる。
 type Mode int
 
 const (
 	Read Mode = iota
 	Write
+	ReadWrite // 送る相手から届いたデータも読む。受信が途絶えても切らない
 )
 
 // State は接続の状態。値は MALIB と同じ。
@@ -55,6 +57,7 @@ type Options struct {
 	Reconnect  time.Duration // つなぎ直すまでの時間
 	Proxy      string        // NTRIP で使う中継の host:port
 	SwapMargin float64       // ファイルを切り替える前後に、両方へ書く時間(s)
+	Stdin      *os.File      // パスが空のファイルの代わりに読むもの。nil なら、空のパスは誤り
 }
 
 // Chunk は、一度に届いたデータ。
@@ -116,13 +119,17 @@ func Open(kind config.StreamType, path string, mode Mode, o Options) (*Stream, e
 	var err error
 	switch kind {
 	case config.StreamSerial:
-		p, err = openSerial(path, o)
+		p, err = openSerial(path, mode, o)
 	case config.StreamFile:
 		if mode == Read {
 			p, err = openReplay(path, o)
 		} else {
 			p, err = openRecorder(path, o)
 		}
+	case config.StreamUDPSvr:
+		p, err = openUDPServer(path, mode)
+	case config.StreamUDPCli:
+		p, err = openUDPClient(path, mode)
 	case config.StreamTCPSvr:
 		p, err = openServer(path, mode, nil)
 	case config.StreamTCPCli:
@@ -171,6 +178,42 @@ func (s *Stream) Write(b []byte) error {
 	return err
 }
 
+// queue は、送信を待つデータを持つ入出力。
+type queue interface {
+	writeWait(ctx context.Context, b []byte) error
+	queued() (pending, dropped int64)
+}
+
+// WriteWait は、送信が間に合わなければ、空きができるまで待って b を書く。つながっていなければ待たずに
+// 捨てる。
+func (s *Stream) WriteWait(ctx context.Context, b []byte) error {
+	q, ok := s.port.(queue)
+	if !ok || len(b) == 0 {
+		return s.Write(b)
+	}
+	err := q.writeWait(ctx, b)
+	if err == nil {
+		s.count(&s.out, len(b))
+	}
+	return err
+}
+
+// Flush は、書いたデータを送り終わるまで待つ。
+func (s *Stream) Flush(ctx context.Context) error {
+	q, ok := s.port.(queue)
+	if !ok {
+		return nil
+	}
+	for {
+		if n, _ := q.queued(); n == 0 {
+			return nil
+		}
+		if err := sleep(ctx, 5*time.Millisecond); err != nil {
+			return err
+		}
+	}
+}
+
 // Close は閉じる。待っている Read は終わる。
 func (s *Stream) Close() error { return s.port.Close() }
 
@@ -180,6 +223,7 @@ type Status struct {
 	Message       string
 	In, Out       int64 // バイト
 	InBPS, OutBPS int
+	Dropped       int64 // 送信が間に合わないか、待つ間に切れて、送れなかったバイト数
 }
 
 // Status は、いまの状態を返す。
@@ -193,7 +237,22 @@ func (s *Stream) Status() Status {
 	if state == Connected && !s.last.IsZero() && now.Sub(s.last) <= activeTime {
 		state = Active
 	}
-	return Status{state, msg, s.in.total, s.out.total, s.in.rate, s.out.rate}
+	var dropped int64
+	if q, ok := s.port.(queue); ok {
+		_, dropped = q.queued()
+	}
+	return Status{state, msg, s.in.total, s.out.total, s.in.rate, s.out.rate, dropped}
+}
+
+// CheckCommand は、SendCommand で送れない命令があれば、誤りを返す。
+func CheckCommand(text string) error {
+	for line := range strings.Lines(text) {
+		name, ok := strings.CutPrefix(strings.TrimRight(line, "\r\n"), "!")
+		if name, _, _ = strings.Cut(name, " "); ok && name != "WAIT" && name != "BRATE" && name != "HEX" {
+			return fmt.Errorf("unsupported command: !%s", name)
+		}
+	}
+	return nil
 }
 
 // SendCommand は、受信機への命令を1行ずつ送る。# で始まる行は読み飛ばす。!WAIT ms は待ち、!HEX は
