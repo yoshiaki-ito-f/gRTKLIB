@@ -77,7 +77,8 @@ func New(cfg *config.Config, tab Tables) *Solver {
 			s.ephOpt.Mode = config.EphBroadcast
 		}
 		s.iono, s.trop = config.IonoBroadcast, config.TropSaastamoinen
-		if cfg.NumFreq > 1 {
+		// 反射波の多い場所では2周波のそろう衛星が少なく、電離層フリー結合は雑音も大きい。
+		if cfg.NumFreq > 1 && !(cfg.NLOS && cfg.Mode.Relative()) {
 			s.iono = config.IonoFree
 		}
 	}

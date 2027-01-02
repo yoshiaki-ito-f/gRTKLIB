@@ -94,7 +94,9 @@ func (s *Solver) resolve(sol *solution.Solution) int {
 	if mat.Inverse(qb, n, &w) != nil {
 		return 0
 	}
-	s.fix(list, y, ints[:n], qb)
+	if s.fix(list, y, ints[:n], qb); s.uncertain() {
+		return 0
+	}
 	return n
 }
 
@@ -111,25 +113,25 @@ func search(y, qb []float64, threshold float64) (ints []float64, ratio float64, 
 	return ints[:n], 0, true
 }
 
-// partial は、仰角の低い衛星から1機ずつ外して、残りの二重差の整数を探す。決まれば、使った
+// partial は、仰角の低い衛星(pos2-nlos では質の悪い衛星)から1機ずつ外して、残りの二重差の整数を探す。決まれば、使った
 // 二重差と、その値、共分散、整数、比を返す。外した衛星は、実数のままの印に戻す。
 func (s *Solver) partial(list []integer, y, qb []float64) ([]integer, []float64, []float64, []float64, float64) {
-	el := map[kf.Key]float64{}
+	trust := map[kf.Key]float64{}
 	for i := range s.pairs {
 		p := &s.pairs[i]
 		for f := range s.nsig {
-			el[keyBias(p.sat, f)] = p.track.azel.El
+			trust[keyBias(p.sat, f)] = s.trust(p)
 		}
 	}
 	var steps []float64
 	for _, a := range list {
-		steps = append(steps, el[a.sat])
+		steps = append(steps, trust[a.sat])
 	}
 	slices.Sort(steps)
 	for _, lowest := range slices.Compact(steps) {
 		var use []int
 		for i, a := range list {
-			if el[a.sat] > lowest {
+			if trust[a.sat] > lowest {
 				use = append(use, i)
 			}
 		}

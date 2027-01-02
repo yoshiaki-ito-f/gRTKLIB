@@ -236,10 +236,11 @@ func (s *Solver) difference(x *kf.State, variance float64) {
 	}
 }
 
-// valid は、観測 j(位相、擬似距離の順)を二重差に使えるかどうかを返す。位相の無い信号の擬似距離は使わない。
+// valid は、観測 j(位相、擬似距離の順)を二重差に使えるかどうかを返す。位相の無い信号の擬似距離と、
+// 反射波とみなした衛星は使わない。
 func (s *Solver) valid(p *pair, j int) bool {
 	ok := func(j int) bool { return p.rover.res[j] != 0 && p.base.res[j] != 0 }
-	return ok(j) && (j < s.nsig || ok(j-s.nsig))
+	return !p.track.reflected && ok(j) && (j < s.nsig || ok(j-s.nsig))
 }
 
 // mapping は、対流圏の写像関数の乾燥分と湿潤分を返す。
@@ -351,6 +352,9 @@ func (s *Solver) variance(p *pair, f int, code bool, bl float64) float64 {
 	v := square(fact*c.Phase) + square(fact*c.PhaseEl/math.Sin(p.rover.azel.El)) + square(c.PhaseBL*bl/1e4)
 	if s.cfg.Iono == config.IonoFree {
 		v *= freeFact
+	}
+	if s.cfg.NLOS {
+		v *= snrFactor(p.rover.Signal[f].SNRdB(), code)
 	}
 	return 2*v + square(coord.C*s.cfg.Clock.Stability*s.age)
 }

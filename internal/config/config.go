@@ -51,6 +51,7 @@ type Config struct {
 	NumIter   int        `opt:"pos2-niter"`
 	BaseLen   float64    `opt:"pos2-baselen"` // 移動基線の長さ(m)
 	BaseSig   float64    `opt:"pos2-basesig"` // その標準偏差(m)
+	NLOS      bool       `opt:"pos2-nlos"`    // 相対測位で、反射波の衛星を見つけて除く。MALIB に無い項目
 	NoChiTest bool       `opt:"pos2-ign_chierr"`
 	Interval  float64    `opt:"pos2-tint"`
 	MaskObj   string     `opt:"pos2-maskobj"`
