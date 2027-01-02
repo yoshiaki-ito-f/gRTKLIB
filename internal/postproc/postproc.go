@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/paths"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
 )
 
@@ -30,17 +32,17 @@ type Job struct {
 	Stderr        io.Writer
 }
 
-// Run は処理を行う。入力に問題があれば、内容を Stderr に表示して ErrInput を返し、解の
+// Run は処理を行う。入力に問題があれば、内容を Stderr に表示して auxdata.ErrInput を返し、解の
 // ファイルは作らない。
 func (j *Job) Run() error {
-	r := &report{w: j.Stderr}
+	r := &auxdata.Report{W: j.Stderr}
 	if len(j.Inputs) == 0 {
-		r.errorf("入力ファイルがありません")
-		return ErrInput
+		r.Errorf("入力ファイルがありません")
+		return auxdata.ErrInput
 	}
 	if !j.Start.IsZero() && !j.End.IsZero() && j.End.Sub(j.Start) < 0 {
-		r.errorf("処理期間の終わりが始まりより前です: %v", span{j.Start, j.End})
-		return ErrInput
+		r.Errorf("処理期間の終わりが始まりより前です: %v", auxdata.Span{Start: j.Start, End: j.End})
+		return auxdata.ErrInput
 	}
 	if err := j.Config.Check(config.Rnx2rtkp); err != nil {
 		return err
@@ -107,8 +109,8 @@ func (o *output) close() error {
 }
 
 // open は、解と統計のファイルを作り、見出しを書く。
-func (j *Job) open(d *data, r *report) (*output, error) {
-	o := &output{w: solution.NewWriter(j.Config.Output, d.geoid), sol: bufio.NewWriter(j.Stdout)}
+func (j *Job) open(d *data, r *auxdata.Report) (*output, error) {
+	o := &output{w: solution.NewWriter(j.Config.Output, d.Geoid), sol: bufio.NewWriter(j.Stdout)}
 	level := j.Config.Output.Stat
 	create := func(path string) (*bufio.Writer, error) {
 		f, err := os.Create(path)
@@ -126,14 +128,14 @@ func (j *Job) open(d *data, r *report) (*output, error) {
 	}
 	if j.Output == "" {
 		if level != config.StatOff {
-			r.warnf("解を標準出力に書くときは、統計のファイルを作りません")
+			r.Warnf("解を標準出力に書くときは、統計のファイルを作りません")
 		}
 	} else {
 		start := j.Start
 		if start.IsZero() {
 			start = d.obs[0].Time
 		}
-		path := replaceTime(j.Output, start)
+		path := paths.Replace(j.Output, start)
 		if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
 			return nil, err
 		}
@@ -168,20 +170,20 @@ func (j *Job) header(d *data, w *solution.Writer) []byte {
 			}
 		}
 		for _, f := range files {
-			b = fmt.Appendf(b, "%% inp file   : %s\n", replaceTime(f, j.Start))
+			b = fmt.Appendf(b, "%% inp file   : %s\n", paths.Replace(f, j.Start))
 		}
-		var s span
+		var s auxdata.Span
 		for i := range obs {
 			if obs[i].Rcv == gnss.Rover {
-				if s.end = obs[i].Time; s.start.IsZero() {
-					s.start = s.end
+				if s.End = obs[i].Time; s.Start.IsZero() {
+					s.Start = s.End
 				}
 			}
 		}
 		for _, x := range []struct {
 			name string
 			t    gtime.Time
-		}{{"start", s.start}, {"end  ", s.end}} {
+		}{{"start", s.Start}, {"end  ", s.End}} {
 			week, tow := x.t.GPS()
 			t, sys := x.t, "GPST"
 			switch c.Output.TimeSys {
@@ -197,7 +199,7 @@ func (j *Job) header(d *data, w *solution.Writer) []byte {
 		b = solution.AppendOptions(b, c)
 	}
 	if c.Mode.Relative() && c.Mode != config.MovingBase {
-		b = append(w.AppendBase(append(b, "% ref pos    :"...), d.ref.Base.Pos), '\n')
+		b = append(w.AppendBase(append(b, "% ref pos    :"...), d.Ref.Base.Pos), '\n')
 	}
 	if c.Output.Header || c.Output.OptionHeader {
 		b = append(b, "%\n"...)

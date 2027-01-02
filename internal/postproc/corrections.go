@@ -5,11 +5,13 @@ import (
 	"io"
 	"os"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/qzsl6"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/rtcm3"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/paths"
 )
 
 type decoder interface {
@@ -20,7 +22,7 @@ type decoder interface {
 }
 
 func newDecoder(path string, opt decode.Options) decoder {
-	if extension(path) == ".l6" {
+	if paths.Extension(path) == ".l6" {
 		return qzsl6.New(opt)
 	}
 	return rtcm3.New(opt)
@@ -40,7 +42,7 @@ type corrections struct {
 
 // advance は、時刻 t までの補正を読んで nav に入れる。
 func (c *corrections) advance(t gtime.Time, nav *navstore.Store) error {
-	if name := replaceTime(c.path, t); name != c.name {
+	if name := paths.Replace(c.path, t); name != c.name {
 		c.close()
 		f, err := os.Open(name)
 		if err != nil {
@@ -55,7 +57,7 @@ func (c *corrections) advance(t gtime.Time, nav *navstore.Store) error {
 		return nil
 	}
 	// 取り込みと読み込みの順は、MALIB と同じく形式によって違う。
-	l6 := extension(c.path) == ".l6"
+	l6 := paths.Extension(c.path) == ".l6"
 	for c.dec.Time().Sub(t) < 1e-3 {
 		if l6 {
 			c.store(t, nav)
@@ -106,7 +108,7 @@ func (c *corrections) close() {
 }
 
 // correctionSpan は、補正のファイルの先頭と末尾の時刻を調べる。週は near に最も近いとみなす。
-func correctionSpan(path, opt string, near gtime.Time) (s span, ok bool, err error) {
+func correctionSpan(path, opt string, near gtime.Time) (s auxdata.Span, ok bool, err error) {
 	const tail = 1 << 20 // 末尾の時刻は、最後の部分だけを読んで調べる
 	f, err := os.Open(path)
 	if err != nil {
@@ -132,7 +134,7 @@ func correctionSpan(path, opt string, near gtime.Time) (s span, ok bool, err err
 			}
 		}
 	}
-	if s.start, ok, err = scan(false); err != nil || !ok {
+	if s.Start, ok, err = scan(false); err != nil || !ok {
 		return s, false, err
 	}
 	if st, err := f.Stat(); err == nil {
@@ -140,6 +142,6 @@ func correctionSpan(path, opt string, near gtime.Time) (s span, ok bool, err err
 			return s, false, err
 		}
 	}
-	s.end, ok, err = scan(true)
+	s.End, ok, err = scan(true)
 	return s, ok, err
 }

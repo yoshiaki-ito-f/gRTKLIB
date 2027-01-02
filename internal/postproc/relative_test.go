@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
 )
@@ -221,7 +221,7 @@ func TestLocateErrors(t *testing.T) {
 	c := options()
 	c.Mode = config.Kinematic
 	j := &Job{Config: c}
-	d := &data{ref: new(engine.Reference)}
+	d := &data{Data: new(auxdata.Data)}
 	for p, want := range map[config.PosType]string{
 		config.PosXYZ: "ant2-pos1", config.PosSingle: "単独測位", config.PosFile: "file-staposfile", config.PosRINEX: "見出し", config.PosRTCM: "ant2-postype",
 	} {

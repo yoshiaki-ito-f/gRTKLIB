@@ -1,4 +1,5 @@
-package postproc
+// Package paths は、ファイル名に書いた日付の記号(%Y など)と * を、実際の名前に直す。
+package paths
 
 import (
 	"fmt"
@@ -11,8 +12,8 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 )
 
-// replaceTime は、パスの中の %Y などを時刻 t で置き換える。
-func replaceTime(path string, t gtime.Time) string {
+// Replace は、パスの中の %Y などを時刻 t で置き換える。
+func Replace(path string, t gtime.Time) string {
 	if !strings.Contains(path, "%") || t.IsZero() {
 		return path
 	}
@@ -30,8 +31,8 @@ func replaceTime(path string, t gtime.Time) string {
 	).Replace(path)
 }
 
-// replacePeriod は、期間 start〜end の時刻で置き換えたパスを、重なりを除いて返す。
-func replacePeriod(path string, start, end gtime.Time) []string {
+// ReplacePeriod は、期間 start〜end の時刻で置き換えたパスを、重なりを除いて返す。
+func ReplacePeriod(path string, start, end gtime.Time) []string {
 	if !strings.Contains(path, "%") || start.IsZero() {
 		return []string{path}
 	}
@@ -45,16 +46,16 @@ func replacePeriod(path string, start, end gtime.Time) []string {
 	week, tow := start.GPS()
 	var out []string
 	for t := gtime.FromGPS(week, math.Floor(tow/step)*step); t.Sub(end) <= 0; t = t.Add(step) {
-		if p := replaceTime(path, t); len(out) == 0 || out[len(out)-1] != p {
+		if p := Replace(path, t); len(out) == 0 || out[len(out)-1] != p {
 			out = append(out, p)
 		}
 	}
 	return out
 }
 
-// expand は、ファイル名の * に当てはまるファイルを名前の順に返す。大文字と小文字は
+// Expand は、ファイル名の * に当てはまるファイルを名前の順に返す。大文字と小文字は
 // 区別しない。* が無ければそのまま返す。
-func expand(path string) []string {
+func Expand(path string) []string {
 	dir, name := filepath.Split(path)
 	if !strings.Contains(name, "*") {
 		return []string{path}
@@ -95,5 +96,5 @@ func match(name, pattern string) bool {
 	return strings.HasSuffix(name, parts[last])
 }
 
-// extension は、小文字にした拡張子を返す。
-func extension(path string) string { return strings.ToLower(filepath.Ext(path)) }
+// Extension は、小文字にした拡張子を返す。
+func Extension(path string) string { return strings.ToLower(filepath.Ext(path)) }

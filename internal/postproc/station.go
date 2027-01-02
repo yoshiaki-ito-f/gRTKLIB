@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
@@ -23,7 +24,7 @@ func (e errNoPosition) Error() string { return string(e) }
 
 // locateStations は、相対測位の基準局と、fixed の移動局の位置を求める。設定の方法で位置が得られ
 // なければ、警告して、単独測位の平均を使う。
-func (j *Job) locateStations(r *report, d *data) {
+func (j *Job) locateStations(r *auxdata.Report, d *data) {
 	mode := j.Config.Mode
 	set := func(site int, what string, dst *coord.ECEF) {
 		p, err := j.locate(d, site)
@@ -31,7 +32,7 @@ func (j *Job) locateStations(r *report, d *data) {
 		if errors.As(err, &missing) {
 			if p, err = j.average(d, gnss.Rover+gnss.Receiver(site)); err == nil {
 				g := p.Geodetic()
-				r.warnf("%sの位置が得られないため、単独測位の平均(緯度 %.9f 度、経度 %.9f 度、高さ %.4f m)を使います: %v\n"+
+				r.Warnf("%sの位置が得られないため、単独測位の平均(緯度 %.9f 度、経度 %.9f 度、高さ %.4f m)を使います: %v\n"+
 					"         解の座標には、この位置の誤差(数 m になることがあります)がそのまま入ります",
 					what, coord.ToDeg(g.Lat), coord.ToDeg(g.Lon), g.H, missing)
 			} else {
@@ -39,15 +40,15 @@ func (j *Job) locateStations(r *report, d *data) {
 			}
 		}
 		if err != nil {
-			r.errorf("%sの位置が分かりません: %v", what, err)
+			r.Errorf("%sの位置が分かりません: %v", what, err)
 		}
 		*dst = p
 	}
 	if mode == config.FixedPos {
-		set(0, "ローバー", &d.ref.RoverPos)
+		set(0, "ローバー", &d.Ref.RoverPos)
 	}
 	if mode.Relative() && mode != config.MovingBase {
-		set(1, "基準局", &d.ref.Base.Pos)
+		set(1, "基準局", &d.Ref.Base.Pos)
 	}
 }
 
@@ -68,7 +69,7 @@ func (j *Job) locate(d *data, site int) (r coord.ECEF, err error) {
 			return r, errNoPosition("設定の file-staposfile に、観測点の位置のファイルの指定がありません")
 		}
 		found := false
-		if err := parse(path, func(f io.Reader) (err error) {
+		if err := auxdata.Parse(path, func(f io.Reader) (err error) {
 			r, found, err = readStation(f, sta.Name)
 			return err
 		}); err != nil {
@@ -96,7 +97,7 @@ func (j *Job) locate(d *data, site int) (r coord.ECEF, err error) {
 
 // average は、受信機 rcv の単独測位の平均を返す。1秒より細かい観測は、整数秒だけを使う。
 func (j *Job) average(d *data, rcv gnss.Receiver) (r coord.ECEF, err error) {
-	s := spp.New(j.Config, d.ref.Tables.Tables)
+	s := spp.New(j.Config, d.Ref.Tables.Tables)
 	var sol solution.Solution
 	n := 0
 	for _, e := range j.epochs(d.obs, rcv) {
