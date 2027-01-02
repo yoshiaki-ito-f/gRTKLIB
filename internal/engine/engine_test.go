@@ -110,18 +110,22 @@ func TestSession(t *testing.T) {
 	}
 	base := slices.Clone(obs)
 	if r = s.Process(Epoch{Rover: obs, Base: base}, nav); r.Reason != nil || r.Solution.Status != solution.DGPS || r.Base != pos || r.Stat == nil {
-		t.Errorf("DGPS: %v、%v", r.Reason, r.Solution.Status)
+		t.Errorf("基準局の観測があるときは DGPS の解(Q=%d)と統計が出るはずです: Q=%d、解けない理由 %v、基準局の位置 %v(正しくは %v)、統計 %v",
+			solution.DGPS, r.Solution.Status, r.Reason, r.Base, pos, r.Stat)
 	}
 	if r = s.Process(Epoch{Rover: obs}, nav); !errors.Is(r.Reason, rtk.ErrNoBase) || r.Solution.Status != solution.None || r.Stat != nil {
-		t.Errorf("基準局なし: %v、%v", r.Reason, r.Solution.Status)
+		t.Errorf("基準局の観測が無いときは、解を出さず(Q=%d)、理由が「%v」になるはずです: Q=%d、理由「%v」、統計 %v",
+			solution.None, rtk.ErrNoBase, r.Solution.Status, r.Reason, r.Stat)
 	}
 	c.Output.Single = true
 	if r = s.Process(Epoch{Rover: obs}, nav); r.Reason != nil || r.Solution.Status != solution.Single {
-		t.Errorf("基準局なし、単独測位を出力: %v、%v", r.Reason, r.Solution.Status)
+		t.Errorf("out-outsingle=on で基準局の観測が無いときは、単独測位の解(Q=%d)が出るはずです: Q=%d、解けない理由 %v",
+			solution.Single, r.Solution.Status, r.Reason)
 	}
 
 	c.Iono, c.NumFreq = config.IonoFree, 1
-	if _, err := NewSession(c, ref); err == nil {
-		t.Error("1周波の電離層フリー結合を断りません")
+	if _, err := NewSession(c, ref); err == nil || !strings.Contains(err.Error(), "pos1-frequency") {
+		t.Errorf("電離層フリー結合(pos1-ionoopt=dual-freq)には2周波が要るので、1周波(pos1-frequency=l1)では、"+
+			"NewSession が pos1-frequency を直すよう求める誤りを返すはずです: 返った誤り %v", err)
 	}
 }

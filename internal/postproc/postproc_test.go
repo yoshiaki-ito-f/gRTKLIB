@@ -216,7 +216,7 @@ func TestInputCheck(t *testing.T) {
 			c.Mode, c.NumFreq, c.Iono, c.Direction = config.PPPKinematic, 2, config.IonoEstimate, config.Combined
 		}, want: []string{"error: RTCM3ファイルの補正は時刻順にしか使えないため、pos1-soltype は forward にしてください: a.rtcm3\n"}},
 		"基準局の指定なし":    {in: "rover.obs a.nav", set: func(c *config.Config) { c.Mode = config.Kinematic }, want: []string{"error: 相対測位には、ローバーの後に、基準局の観測ファイルを指定してください\n"}},
-		"基準局の位置なし":    {in: "rover.obs rover.obs a.nav", set: func(c *config.Config) { c.Mode, c.Antenna[1].PosType = config.Kinematic, config.PosXYZ }, want: []string{"error: 基準局の位置が分かりません: ant2-pos1 から ant2-pos3 に座標を書いてください\n"}},
+		"基準局の位置なし":    {in: "rover.obs rover.obs a.nav", set: func(c *config.Config) { c.Mode, c.NumFreq, c.Antenna[1].PosType = config.Kinematic, 1, config.PosXYZ }, ok: true, want: []string{"warning: 基準局の位置が得られないため、単独測位の平均(緯度 38.2", "ant2-pos1 から ant2-pos3 に座標がありません\n"}},
 		"期間の指定だけで読める": {in: "rover.obs %Y*.nav", job: Job{Start: day}, want: []string{"error: 放送暦ファイルがありません: 2026*.nav\n"}},
 	} {
 		t.Run(name, func(t *testing.T) {

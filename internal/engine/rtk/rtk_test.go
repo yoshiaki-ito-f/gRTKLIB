@@ -374,6 +374,6 @@ func TestErrors(t *testing.T) {
 	c := settings()
 	c.Iono, c.NumFreq = config.IonoFree, 1
 	if Check(c) == nil {
-		t.Error("1周波の電離層フリー結合を断りません")
+		t.Error("電離層フリー結合(dual-freq)に1周波だけを指定したのに、Check が誤りを返しません")
 	}
 }

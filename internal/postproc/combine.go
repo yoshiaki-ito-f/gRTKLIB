@@ -9,7 +9,11 @@ import (
 )
 
 // combine は、前向きの解 fwd と後ろ向きの解 bwd を、時刻ごとに1つの解にまとめる。どちらも時刻順に
-// 並べる。種類が違えば良いほうを採り、同じなら、共分散で重みを付けて平均する。
+// 並べる。片方にしか解が無い時刻は、その解を採る。両方にあって
+// 種類(Q)が違えば、Q の番号が小さいほうを採り、もう片方は使わない。優先する順は FIX(1)、FLOAT(2)、
+// SBAS(3)、DGPS(4)、単独測位(5)、PPP(6)で、片方だけが FIX なら FIX を採る。種類が同じなら、共分散で
+// 重みを付けて平均する。キネマティックと移動基線では、FIX どうしの差が標準偏差の4倍を超えると、平均
+// した解を FLOAT に下げる。
 func combine(c *config.Config, fwd, bwd []located, emit func(*located) error) error {
 	for i, j := 0, 0; i < len(fwd) || j < len(bwd); {
 		var s located

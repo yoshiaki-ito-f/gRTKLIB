@@ -21,7 +21,7 @@ func llh(g coord.Geodetic) string {
 
 // TestRelative は、基準局の位置の与え方と処理の向きを変えて、DGPS の解を確かめる。
 func TestRelative(t *testing.T) {
-	files := map[string]string{"rover.obs": obsFile(0, 5), "a.nav": navFile(0), "sta.pos": "% 位置\n" + llh(site) + " test % 注釈\n"}
+	files := map[string]string{"rover.obs": obsFile(0, 5), "a.nav": navFile(0), "other.pos": "35 135 0 OTHER\n", "sta.pos": "% 位置\n" + llh(site) + " test % 注釈\n"}
 	files["base.obs"] = strings.Replace(files["rover.obs"], "RINEX VERSION / TYPE\n", fmt.Sprintf("RINEX VERSION / TYPE\n%-60sMARKER NAME\n", "TEST00JPN")+
 		fmt.Sprintf("%14.4f%14.4f%14.4f%18sAPPROX POSITION XYZ\n", site.ECEF()[0], site.ECEF()[1], site.ECEF()[2], "")+
 		fmt.Sprintf("%14.4f%14.4f%14.4f%18sANTENNA: DELTA H/E/N\n", 0.0, 0.0, 0.0, ""), 1)
@@ -32,9 +32,12 @@ func TestRelative(t *testing.T) {
 		"座標":      {nil, 5},
 		"単独測位の平均": {func(c *config.Config) { c.Antenna[1].PosType = config.PosSingle }, 5},
 		"位置のファイル": {func(c *config.Config) { c.Antenna[1].PosType = config.PosFile }, 5},
-		"見出しの位置":  {func(c *config.Config) { c.Antenna[1].PosType = config.PosRINEX }, 5},
-		"後ろ向き":    {func(c *config.Config) { c.Direction = config.Backward }, 5},
-		"結合":      {func(c *config.Config) { c.Direction = config.Combined }, 5},
+		"ファイルに無い、単独測位で代用": {func(c *config.Config) {
+			c.Antenna[1].PosType, c.Files.StaPos = config.PosFile, filepath.Join(filepath.Dir(c.Files.StaPos), "other.pos")
+		}, 5},
+		"見出しの位置": {func(c *config.Config) { c.Antenna[1].PosType = config.PosRINEX }, 5},
+		"後ろ向き":   {func(c *config.Config) { c.Direction = config.Backward }, 5},
+		"結合":     {func(c *config.Config) { c.Direction = config.Combined }, 5},
 		"座標固定": {func(c *config.Config) {
 			c.Mode, c.Antenna[0].PosType = config.FixedPos, config.PosFile
 		}, 5},
@@ -55,7 +58,9 @@ func TestRelative(t *testing.T) {
 				rover = "base.obs" // 名前のあるもの
 			}
 			msg, err := run(t, dir, &Job{Config: c}, rover, "base.obs", "a.nav")
-			if err != nil || msg != "" {
+			if strings.Contains(name, "代用") != strings.Contains(msg, "warning: 基準局の位置が得られないため、単独測位の平均") || strings.Contains(msg, "error") {
+				t.Errorf("表示:\n%s", msg)
+			} else if err != nil {
 				t.Fatalf("%v\n%s", err, msg)
 			}
 			b, err := os.ReadFile(filepath.Join(dir, "out", "a.pos"))

@@ -50,7 +50,7 @@ var (
 // Check は、相対測位では解けない設定を調べる。
 func Check(cfg *config.Config) error {
 	if cfg.Iono == config.IonoFree && cfg.NumFreq < 2 {
-		return errors.New("相対測位で pos1-ionoopt=dual-freq を使うには、pos1-frequency を l1+2 以上にしてください")
+		return errors.New("相対測位で pos1-ionoopt=dual-freq(電離層フリー結合)を使うには、2つ以上の周波数が要ります。pos1-frequency を l1+2 以上にしてください")
 	}
 	return nil
 }
