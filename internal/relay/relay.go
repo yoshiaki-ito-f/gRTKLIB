@@ -1,4 +1,4 @@
-// Package relay は、1つの入力に届いたデータを、いくつかの出力へそのまま渡す。
+// Package relay は、1つの入力に届いたデータを、いくつかの出力へ、そのままか RTCM3 に変換して渡す。
 //
 // 届いたデータは、1つの goroutine が届いた順に処理する。送信は出力ごとの待ち行列で行うので、遅い
 // 相手がいても、ほかの出力は待たされない。
@@ -18,6 +18,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/command"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/convert"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/eventlog"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
@@ -38,20 +39,22 @@ const (
 // Endpoint は、1つの入出力。
 type Endpoint struct {
 	Type     config.StreamType
-	Path     string       // ファイルで空なら、標準入力か標準出力
-	Log      string       // 入力では受信したデータ、出力では相手から返ったデータを記録するファイル。空なら記録しない
-	Commands command.File // 受信機への命令
+	Path     string            // ファイルで空なら、標準入力か標準出力
+	Log      string            // 入力では受信したデータ、出力では相手から返ったデータを記録するファイル。空なら記録しない
+	Commands command.File      // 受信機への命令
+	Convert  []convert.Message // 出力で、変換して送るメッセージ。空なら、届いたデータをそのまま送る
 }
 
 // Options は、中継の設定。
 type Options struct {
 	Input     Endpoint
 	Outputs   []Endpoint
-	Stream    stream.Options // Clock は使わない
-	NMEA      time.Duration  // 入力の相手に GGA を送る間隔。0 なら送らない
-	Position  coord.ECEF     // GGA に書く位置
-	RelayBack int            // 返ったデータを入力の相手へ送る出力の番号(1から)。0 なら送らない
-	Virtual   bool           // 入力のファイルを、記録した間隔を待たずに最後まで処理して終わる
+	Stream    stream.Options  // Clock は使わない
+	NMEA      time.Duration   // 入力の相手に GGA を送る間隔。0 なら送らない
+	Position  coord.ECEF      // GGA に書く位置
+	Convert   convert.Options // 変換の設定。Virtual、Write、Warn は使わない
+	RelayBack int             // 返ったデータを入力の相手へ送る出力の番号(1から)。0 なら送らない
+	Virtual   bool            // 入力のファイルを、記録した間隔を待たずに最後まで処理して終わる
 	Log       *eventlog.Log
 }
 
@@ -70,7 +73,8 @@ type Server struct {
 	commands []chan string    // 送信を待つ定期の命令
 	shown    []string         // 前に知らせた状態
 	clock    *clock
-	unpaced  bool // 入力が、すぐに読み終わるファイル
+	convert  *convert.Converter // 変換する出力が無ければ nil
+	unpaced  bool               // 入力が、すぐに読み終わるファイル
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -152,6 +156,11 @@ func Check(o *Options, r *auxdata.Report) {
 			continue
 		}
 		file(name(i)+" log", e.Log)
+	}
+	for i, e := range o.Outputs {
+		if len(e.Convert) > 0 && !convert.Supported(o.Convert.Format) {
+			r.Errorf("output%d: format conversion needs the input format #rtcm3 or #binex", i+1)
+		}
 	}
 	if o.Virtual && o.Input.Type != config.StreamFile {
 		r.Errorf("-virtual needs a file input")
@@ -245,6 +254,41 @@ func (s *Server) prepare() {
 		s.clock.set(start, int64(start.Sub(first)*1000+0.5))
 	}
 	s.unpaced = in.Kind() == config.StreamFile && (s.opt.Virtual || !tagged && s.ends[0].Path != "")
+
+	var list [][]convert.Message
+	used := false
+	for i := range s.ends[1:] {
+		list = append(list, s.ends[i+1].Convert)
+		used = used || len(list[i]) > 0
+	}
+	if !used {
+		return
+	}
+	o := s.opt.Convert
+	if o.Time.IsZero() {
+		o.Time = s.recorded(start, tagged)
+	}
+	o.Virtual = s.opt.Virtual
+	o.Write = func(i int, msg []byte) { s.write(i+1, msg) }
+	o.Warn = func(format string, a ...any) { s.logf(eventlog.Warning, format, a...) }
+	s.convert = convert.New(o, list)
+}
+
+// recorded は、入力のファイルを記録した、おおよその時刻を返す。週番号の無い形式を解読する基準にするので、
+// 古い記録でも、計算機の時計に左右されない。分からなければゼロ値。
+func (s *Server) recorded(start gtime.Time, tagged bool) gtime.Time {
+	if tagged {
+		return start
+	}
+	name := stream.FileName(s.ends[0].Path)
+	if s.ends[0].Type != config.StreamFile || name == "" {
+		return gtime.Time{}
+	}
+	st, err := os.Stat(paths.Replace(name, systemGPST()))
+	if err != nil {
+		return gtime.Time{}
+	}
+	return gtime.UTCToGPS(gtime.Time{Sec: st.ModTime().Unix()})
 }
 
 func (s *Server) name(i int) string {
@@ -394,17 +438,30 @@ func (s *Server) forward(p packet) {
 		s.clock.set(p.Time, p.Tick)
 	}
 	for i := 1; i < len(s.streams); i++ {
-		var err error
-		if s.unpaced {
-			err = s.streams[i].WriteWait(s.ctx, p.Data)
-		} else {
-			err = s.streams[i].Write(p.Data)
-		}
-		if err != nil && s.ends[i].Type == config.StreamFile {
-			s.failed(s.name(i), err)
+		if len(s.ends[i].Convert) == 0 {
+			s.write(i, p.Data)
 		}
 	}
 	s.record(p)
+	if s.convert != nil {
+		s.convert.Feed(p.Data, s.seconds())
+	}
+}
+
+// seconds は、始めてからの時間(s)を返す。
+func (s *Server) seconds() float64 { return float64(s.clock.sinceStart()) * 0.001 }
+
+// write は、番号 i の出力に b を書く。送信が間に合わなければ、b の全体を捨てる。
+func (s *Server) write(i int, b []byte) {
+	var err error
+	if s.unpaced {
+		err = s.streams[i].WriteWait(s.ctx, b)
+	} else {
+		err = s.streams[i].Write(b)
+	}
+	if err != nil && s.ends[i].Type == config.StreamFile {
+		s.failed(s.name(i), err)
+	}
 }
 
 // record は、届いたデータを記録する。
@@ -426,6 +483,9 @@ func (s *Server) failed(what string, err error) {
 
 // poll は、定期の命令を送り、状態が変わっていれば知らせる。
 func (s *Server) poll() {
+	if s.convert != nil {
+		s.convert.Cycle(s.seconds())
+	}
 	tick := s.clock.sinceStart()
 	for i := range s.ends {
 		for j := range s.ends[i].Commands.Periodic {

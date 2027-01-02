@@ -82,6 +82,9 @@ func (d *Decoder) Ephemeris() (*navstore.Ephemeris, *navstore.GLOEphemeris) {
 // Station は観測点の情報を返す。
 func (d *Decoder) Station() *gnss.Station { return &d.station }
 
+// StationID は、受けている局の番号を返す。まだ無ければ 0。
+func (d *Decoder) StationID() int { return d.stationID }
+
 // SSR は、解読中の SSR の表を返す。
 func (d *Decoder) SSR() *navstore.SSRTable { return d.l6.SSR() }
 

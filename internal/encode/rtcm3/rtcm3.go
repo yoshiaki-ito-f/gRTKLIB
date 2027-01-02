@@ -59,6 +59,7 @@ type arcKey struct {
 type arc struct {
 	since gtime.Time // 追尾を始めた時刻
 	bias  float64    // 位相から引いておく、波長の整数倍の長さ(m)
+	slip  bool       // まだ知らせていない、追尾の途切れがある
 }
 
 // New は、観測点の番号が station の Encoder を作る。
@@ -90,10 +91,22 @@ func (e *Encoder) arc(s gnss.Sat, c gnss.Code) *arc {
 	return a
 }
 
+// Observe は、追尾の途切れを覚えておく。送らない時刻や系の観測も含めて、届いた観測をすべて、
+// AppendObservations の前に渡す。RTKLIB は覚えないので、観測を間引くと、途切れたことが伝わらない。
+func (e *Encoder) Observe(obs []gnss.Observation) {
+	for i := range obs {
+		for j := range obs[i].Signal {
+			if s := &obs[i].Signal[j]; s.Code != 0 && s.LLI&gnss.LLISlip != 0 {
+				e.arc(obs[i].Sat, s.Code).slip = true
+			}
+		}
+	}
+}
+
 // lock は、時刻 t までの追尾時間(s)を返す。slip なら、数え直す。
 func (a *arc) lock(t gtime.Time, slip bool) float64 {
-	if slip || a.since.IsZero() {
-		a.since = t
+	if slip || a.slip || a.since.IsZero() {
+		a.since, a.slip = t, false
 	}
 	return t.Sub(a.since)
 }

@@ -14,7 +14,10 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/command"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/convert"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/encode/rtcm3"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/stream"
 )
@@ -276,6 +279,61 @@ func TestCheck(t *testing.T) {
 	}
 	if r.Errors != 11 {
 		t.Errorf("誤りは %d 件\n%s", r.Errors, b.String())
+	}
+}
+
+// station は、1006 を1つ作る。
+func station(id int) []byte {
+	return rtcm3.New(id).AppendStation(nil, 1006, &gnss.Station{Pos: coord.ECEF{-3957234, 3310201, 3737911}})
+}
+
+// 変換する出力と、そのまま送る出力を混ぜられる。UDP では、1つのメッセージが1つの送信になる。
+func TestConvert(t *testing.T) {
+	dir := t.TempDir()
+	tm := gtime.Date(2026, 8, 5, 0, 0, 0)
+	e := rtcm3.New(7)
+	in := station(7)
+	for i := range 31 {
+		o := gnss.Observation{Time: tm.Add(float64(i)), Sat: gnss.NewSat(gnss.GPS, 5)}
+		o.Signal[0] = gnss.Signal{Code: gnss.ParseCode("1C"), Range: 2.2e7, Phase: 1.1e8, SNR: 40000}
+		in = e.AppendObservations(in, 1077, o.Time, []gnss.Observation{o}, false)
+	}
+	if err := os.WriteFile(dir+"/in", in, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(dir+"/in", time.Unix(tm.Sec, 0), time.Unix(tm.Sec, 0)); err != nil {
+		t.Fatal(err)
+	}
+	u, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer u.Close()
+	list := []convert.Message{{Message: 1074}, {Message: 1005, Interval: 10}}
+	a := file(dir + "/a")
+	a.Convert = list
+	s := begin(t, Options{Input: file(dir + "/in"), Outputs: []Endpoint{a, file(dir + "/b"), {Type: config.StreamUDPCli, Path: u.LocalAddr().String(), Convert: list}},
+		Convert: convert.Options{Format: config.InputRTCM3}, Virtual: true})
+	<-s.Done()
+	if err := s.Stop(); err != nil {
+		t.Error(err)
+	}
+	if read(t, dir+"/b") != string(in) {
+		t.Error("unconverted output differs from the input")
+	}
+	got, counts := read(t, dir+"/a"), map[int]int{}
+	_ = u.SetReadDeadline(time.Now().Add(5 * time.Second))
+	buf := make([]byte, 2000)
+	for b := got; len(b) > 0; {
+		n := int(b[1]&3)<<8 | int(b[2]) + 6
+		counts[int(b[3])<<4|int(b[4])>>4]++
+		if k, _, err := u.ReadFrom(buf); err != nil || string(buf[:k]) != b[:n] {
+			t.Fatalf("datagram of %d bytes is not one message of %d bytes: %v", k, n, err)
+		}
+		b = b[n:]
+	}
+	if counts[1074] != 31 || counts[1005] != 3 || len(counts) != 2 {
+		t.Errorf("messages %v", counts)
 	}
 }
 

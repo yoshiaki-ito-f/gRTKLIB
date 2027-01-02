@@ -49,15 +49,16 @@ func TestParseStream(t *testing.T) {
 
 func TestParse(t *testing.T) {
 	f, err := parse(strings.Fields("-log l0 -in tcpcli://h:1 -msg 1077(1) -log l1 -out a -out b -s 1 -r 2 -n 3 -f 4 -c c0 -c2 c2 -p -35 139.5 10 " +
-		"-o 1 2 -3 -b 2 -x p:1 -t 3 -fl t -d 6 -virtual --deamon -l dir -log z"))
+		"-o 1 2 -3 -sta 12 -opt -GL2X=0.25 -a ANT,SN,7 -i RCV,1.0 -b 2 -x p:1 -t 3 -fl t -d 6 -virtual --deamon -l dir -log z"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := flags{in: endpoint{kind: config.StreamTCPCli, path: "h:1", log: "l0", command: "c0"},
-		out:     []endpoint{{kind: config.StreamFile, path: "a", log: "l1"}, {kind: config.StreamFile, path: "b", command: "c2"}},
-		convert: conversion{offset: coord.ENU{1, 2, -3}}, timeout: 1, reconnect: 2, nmea: 3, swap: 4, display: 6, relayBack: 2,
+		out:     []endpoint{{kind: config.StreamFile, path: "a", log: "l1", message: "1077(1)"}, {kind: config.StreamFile, path: "b", command: "c2", message: "1077(1)"}},
+		convert: conversion{station: 12, options: "-GL2X=0.25", antenna: [3]string{"ANT", "SN", "7"}, receiver: [3]string{"RCV", "1.0"}},
+		timeout: 1, reconnect: 2, nmea: 3, swap: 4, display: 6, relayBack: 2,
 		position: coord.Geodetic{Lat: -35 * coord.Deg, Lon: 139.5 * coord.Deg, H: 10}.ECEF(), setPosition: true, proxy: "p:1", trace: 3, traceFile: "t",
-		daemon: true, virtual: true, warnings: []string{"-l is not used", "log is ignored because no -in or -out follows it: z"}}
+		daemon: true, virtual: true, warnings: []string{"-o is not used", "-l is not used", "log is ignored because no -in or -out follows it: z"}}
 	if !reflect.DeepEqual(f, want) {
 		t.Errorf("%+v\n%+v", f, want)
 	}
@@ -74,25 +75,33 @@ func TestMessages(t *testing.T) {
 		}
 	}
 	for args, want := range map[string]string{
-		"-h":                                 "usage: str2str",
-		"--version":                          version,
-		"-q":                                 "error: invalid argument",
-		"-in":                                "error: -in needs 1 value(s)",
-		"-in a -in b":                        "error: -in can be given only once",
-		"-p 1 2":                             "error: -p needs 3 value(s)",
-		"-p 91 0 0":                          "error: -p: latitude",
-		"-px 1 2 x":                          "error: -px: invalid value: x",
-		"-s -1":                              "error: -s: invalid value: -1",
-		"-out 1 -out 2 -out 3 -out 4 -out 5": "error: too many -out",
-		"-in in#ubx5":                        "error: -in: unknown format: #ubx5",
-		"-c2 cmd -out a":                     "error: -c2: there is no output 2",
-		"-in in -out a#rtcm3":                "error: output1: format conversion is not supported yet: #rtcm3",
-		"-in in -out a -c none":              "error: cannot read receiver command file",
-		"-in in -out a -c cmd":               "error: input command file: unsupported command: !UBX",
-		"-in in -out a -n 1000":              "error: -n needs a position",
-		"-in in --daemon":                    "error: --daemon cannot use",
-		"-in tcpcli://h:1 -out a -virtual":   "error: -virtual needs a file input",
-		"-in tcpcli://h -out a":              "error: cannot open input: address must be host:port",
+		"-h":                                  "usage: str2str",
+		"--version":                           version,
+		"-q":                                  "error: invalid argument",
+		"-in":                                 "error: -in needs 1 value(s)",
+		"-in a -in b":                         "error: -in can be given only once",
+		"-p 1 2":                              "error: -p needs 3 value(s)",
+		"-p 91 0 0":                           "error: -p: latitude",
+		"-px 1 2 x":                           "error: -px: invalid value: x",
+		"-s -1":                               "error: -s: invalid value: -1",
+		"-out 1 -out 2 -out 3 -out 4 -out 5":  "error: too many -out",
+		"-in in#ubx5":                         "error: -in: unknown format: #ubx5",
+		"-c2 cmd -out a":                      "error: -c2: there is no output 2",
+		"-in in -out a#rtcm3":                 "error: output1: format conversion needs the input format #rtcm3 or #binex",
+		"-in in#ubx -out a#rtcm3":             "error: output1: format conversion needs the input format #rtcm3 or #binex",
+		"-in in#rtcm3 -out a#rtcm2":           "error: output1: output format must be rtcm3: #rtcm2",
+		"-in in#rtcm3 -msg 1057 -out a#rtcm3": "error: output1: -msg: unsupported message: 1057",
+		"-in in#rtcm3 -out a -msg 1077(x) -out b#rtcm3": "error: output2: -msg: invalid message: 1077(x)",
+		"-in in#rtcm3 -out a#rtcm3 -c none":             "warning: messages sent at intervals follow the computer clock",
+		"-sta 4096":                                     "error: -sta: up to 4095",
+		"-a A,B,x":                                      "error: -a: invalid antenna setup: x",
+		"-i A,B,C,D":                                    "error: -i: up to 3 items",
+		"-in in -out a -c none":                         "error: cannot read receiver command file",
+		"-in in -out a -c cmd":                          "error: input command file: unsupported command: !UBX",
+		"-in in -out a -n 1000":                         "error: -n needs a position",
+		"-in in --daemon":                               "error: --daemon cannot use",
+		"-in tcpcli://h:1 -out a -virtual":              "error: -virtual needs a file input",
+		"-in tcpcli://h -out a":                         "error: cannot open input: address must be host:port",
 	} {
 		var stdout, stderr strings.Builder
 		code := run(strings.Fields(args), &stdout, &stderr)

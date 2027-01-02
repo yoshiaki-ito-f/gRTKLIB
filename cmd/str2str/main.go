@@ -1,4 +1,5 @@
-// Command str2str は、1つの入力に届いたデータを、いくつかの出力へ中継する。引数は RTKLIB EX 2.5.1 の
+// Command str2str は、1つの入力に届いたデータを、いくつかの出力へ中継する。RTCM3 と BINEX は、RTCM3 の
+// 別のメッセージに変換することもできる。引数は RTKLIB EX 2.5.1 の
 // str2str と同じ。
 package main
 
@@ -17,7 +18,9 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/command"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/convert"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/eventlog"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/paths"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/relay"
@@ -28,9 +31,9 @@ const version = "str2str(gRTKLIB ver.0.1.0)"
 
 const usage = `usage: str2str [-in stream] [-out stream [-out stream...]] [option]...
 
-Receives data from a stream and sends it unchanged to up to 4 streams. It keeps
-running until it is stopped with Ctrl-C or SIGTERM. Without -in or -out (or with an
-empty path), the standard input or output is used.
+Receives data from a stream and sends it to up to 4 streams, unchanged or converted
+to RTCM 3 messages. It keeps running until it is stopped with Ctrl-C or SIGTERM.
+Without -in or -out (or with an empty path), the standard input or output is used.
 
  -in  stream  input stream
  -out stream  output stream
@@ -49,8 +52,8 @@ empty path), the standard input or output is used.
  -s  msec     timeout of the input (0: none) [10000]
  -r  msec     reconnect interval [10000]
  -n  msec     interval to send GGA to the input (0: off) [0]
- -p  lat lon hgt   position for GGA (deg,m)
- -px x y z    position for GGA (ECEF) (m)
+ -p  lat lon hgt   position for GGA and the station (deg,m)
+ -px x y z    position for GGA and the station (ECEF) (m)
  -f  sec      file swap margin [30]
  -c  file     command file for the input
  -c1 file ... -c4 file   command file for output 1 to 4
@@ -64,7 +67,22 @@ empty path), the standard input or output is used.
  --version    print version
  -h           print this help
 
-Format conversion (#format, -msg, -sta, -opt, -a, -i, -o) is not supported yet.
+conversion: add the format to both paths, such as -in in.bnx#binex -out out.rtcm3#rtcm3
+  Input formats are rtcm3 and binex. The output format is rtcm3.
+
+ -msg "type[(tint)][,type[(tint)]...]"   messages for the following -out [1004,1019]
+      tint is the interval in seconds. Without it, observations and ephemerides are
+      sent when received, and station messages every 30 s.
+      observation : 1001-1004, 1009-1012, and MSM1-7 (1071-1077 GPS, 1081- GLONASS,
+                    1091- Galileo, 1101- SBAS, 1111- QZSS, 1121- BeiDou, 1131- NavIC)
+      ephemeris   : 1019 GPS, 1020 GLONASS, 1041 NavIC, 1042 BeiDou, 1044 QZSS,
+                    1045/1046 Galileo F/NAV and I/NAV
+      station     : 1005-1008, 1013, 1033, 1230
+ -sta id      station ID. With it, -p, -a and -i are used instead of the input values
+ -p, -px      station position for 1005 and 1006
+ -a  type[,serial[,setup]]      antenna
+ -i  type[,version[,serial]]    receiver
+ -opt opt     receiver options of the input
 
 command file: start, stop and periodic commands separated by lines beginning with @.
   Lines beginning with # are comments. A periodic command ends with its interval in
@@ -155,11 +173,6 @@ func options(f *flags, r *auxdata.Report) relay.Options {
 	for _, w := range f.warnings {
 		r.Warnf("%s", w)
 	}
-	for i, e := range f.out {
-		if e.format != "" {
-			r.Errorf("output%d: format conversion is not supported yet: #%s", i+1, e.format)
-		}
-	}
 	end := func(e *endpoint) relay.Endpoint {
 		v := relay.Endpoint{Type: e.kind, Path: e.path, Log: e.log}
 		if e.command != "" {
@@ -176,6 +189,7 @@ func options(f *flags, r *auxdata.Report) relay.Options {
 	for i := range f.out {
 		o.Outputs = append(o.Outputs, end(&f.out[i]))
 	}
+	conversionOptions(f, &o, r)
 	if f.nmea > 0 && !f.setPosition {
 		r.Errorf("-n needs a position (-p or -px)")
 	}
@@ -188,6 +202,42 @@ func options(f *flags, r *auxdata.Report) relay.Options {
 		}
 	}
 	return o
+}
+
+// conversionOptions は、形式の変換の設定を o に加える。
+func conversionOptions(f *flags, o *relay.Options, r *auxdata.Report) {
+	used := false
+	for i, e := range f.out {
+		if e.format == "" {
+			continue
+		}
+		used = true
+		if e.format != "rtcm3" {
+			r.Errorf("output%d: output format must be rtcm3: #%s", i+1, e.format)
+			continue
+		}
+		var err error
+		if o.Outputs[i].Convert, err = convert.ParseMessages(e.message); err != nil {
+			r.Errorf("output%d: -msg: %v", i+1, err)
+		}
+	}
+	if !used {
+		return
+	}
+	c, a, v := &o.Convert, &f.convert.antenna, &f.convert.receiver
+	switch f.in.format {
+	case "rtcm3":
+		c.Format = config.InputRTCM3
+	case "binex":
+		c.Format = config.InputBINEX
+	default: // relay.Check が知らせる
+	}
+	c.Codes, c.StationID = f.convert.options, f.convert.station
+	number, _ := setup(a[2])
+	c.Station = gnss.Station{Pos: f.position, Antenna: a[0], AntennaSerial: a[1], AntennaSetup: number, Receiver: v[0], ReceiverVersion: v[1], ReceiverSerial: v[2]}
+	if p := f.in.path; f.in.kind == config.StreamFile && p != "" && !f.virtual && !strings.Contains(p, "::T") {
+		r.Warnf("messages sent at intervals follow the computer clock: use -virtual to convert a recorded file")
+	}
 }
 
 // show は、中継が終わるか ctx が終わるまで、状態を一定の間隔で表示する。
