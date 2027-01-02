@@ -10,6 +10,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/model"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
 )
@@ -297,6 +298,33 @@ func TestHalfCycle(t *testing.T) {
 	}
 	if r.sol.Status != solution.Fix || r.rtk.tracks[sat].signal[0].Fix != ambFloat || r.rtk.tracks[sat].signal[1].Fix != ambFixed {
 		t.Errorf("種類 %v、%v %+v", r.sol.Status, sat, r.rtk.tracks[sat].signal[:2])
+	}
+}
+
+// TestTropMap は、写像関数の選択が、両局の対流圏遅延に効くことを確かめる。
+func TestTropMap(t *testing.T) {
+	c := settings()
+	c.Trop = config.TropZTD
+	low := coord.AzEl{El: 10 * coord.Deg}
+	geoid, _ := coord.EmbeddedGeoid.Height(roverSite)
+	ndry, nwet := model.TroposphereMapping(enginetest.T0, roverSite, low)
+	gdry, gwet := model.GlobalMapping(enginetest.T0, roverSite, geoid, low)
+	var res [2]float64
+	for i, want := range [][2]float64{{ndry, nwet}, {gdry, gwet}} {
+		g := *c
+		g.TropMap = config.TropMap(i)
+		r := newRunner(t, &g)
+		r.run(0, 30, 10)
+		r.check(solution.Fix, oneStep)
+		r.rtk.time = enginetest.T0
+		dry, _ := r.rtk.mapping(enginetest.T0, roverSite, low)
+		if _, dx := r.rtk.wet(r.rtk.state, rover, roverSite, low); dry != want[0] || dx[0] != want[1] {
+			t.Errorf("写像関数 %d: %g と %g、正解は %v", i, dry, dx[0], want)
+		}
+		res[i] = r.rtk.obs[rover][0].res[0]
+	}
+	if d := math.Abs(res[0] - res[1]); d == 0 || d > 0.1 {
+		t.Errorf("NMF と GMF の残差の違い %g m", d)
 	}
 }
 
