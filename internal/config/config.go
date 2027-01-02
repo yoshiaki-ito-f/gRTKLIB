@@ -115,6 +115,7 @@ type Ambiguity struct {
 	MaxIter    int         `opt:"pos2-armaxiter"`
 	ElMaskHold float64     `opt:"pos2-elmaskhold,rad"`
 	MaxOut     int         `opt:"pos2-aroutcnt"`
+	Partial    bool        `opt:"pos2-arpartial"` // 相対測位で、一部の衛星だけの整数も使う。MALIB に無い項目
 }
 
 // Signals は、衛星の世代ごとに PPP で使う信号の組。値は options.json の番号。

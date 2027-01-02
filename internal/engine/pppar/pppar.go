@@ -34,6 +34,10 @@ const (
 	b2aStd        = 0.10
 	extraWideStd  = 0.10 // GPS と BeiDou の超ワイドレーン
 	galE6Std      = 0.10
+
+	// 電離層フリー結合
+	maxMeanStd      = 0.30 // 平均したワイドレーンの、衛星間の差の標準偏差の上限(cycle)
+	maxMeanFraction = 0.25 // その、整数との差の上限(cycle)
 )
 
 // 組の数が少ないときに、比のしきい値に掛ける係数。添字は、組の数から minAmbiguities を引いたもの。
@@ -53,6 +57,10 @@ type Satellite struct {
 	Phase    [MaxFreq]bool    // 位相の観測がある
 	Lambda   [MaxFreq]float64 // 波長(m)。使えなければ 0
 	Bias     [MaxFreq]kf.Key  // 位相バイアスの状態
+
+	// Wide と WideStd は、観測から平均で求めたワイドレーンのアンビギュイティと、その標準偏差
+	// (cycle)。電離層フリー結合で使う。平均が無ければ、WideStd は 0。
+	Wide, WideStd float64
 
 	// Fix は、整数を決めた印(1:ワイドレーン、2:単独の整数)。Resolve が書き換える。
 	Fix [MaxFreq]uint8
@@ -91,6 +99,9 @@ func New(cfg *config.Config) *Resolver {
 // Resolve は、整数を決めて s を拘束する。pos は位置の状態の先頭。None を返したときの s の
 // 値は使えない。
 func (r *Resolver) Resolve(sats []Satellite, s *kf.State, pos kf.Key) Result {
+	if r.cfg.Iono == config.IonoFree {
+		return r.ionoFree(sats, s, pos)
+	}
 	if r.cfg.AR.Cascade {
 		return r.cascade(sats, s, pos)
 	}
@@ -122,6 +133,7 @@ type pair struct {
 	sat, ref int
 	freq     int
 	el       float64
+	offset   float64 // 位相バイアスの差を整数にするために加える値(cycle)
 }
 
 // ---- 一括で決める方法 ----
@@ -428,7 +440,7 @@ func (r *Resolver) narrow(sats []Satellite, s *kf.State, pairs []pair) (list []a
 				continue
 			}
 			a := ambiguity{pair: p, n: 2, coef: [4]kf.Coef{{Key: k0, H: 1 / l}, {Key: k1, H: -1 / l}}}
-			a.diff = -(float64(1/l*s.X(k0)) + float64(-1/l*s.X(k1)))
+			a.diff = -(float64(1/l*s.X(k0)) + float64(-1/l*s.X(k1)) + p.offset)
 			list = append(list, a)
 		}
 		na := len(list)

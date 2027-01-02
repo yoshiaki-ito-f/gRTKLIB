@@ -67,7 +67,7 @@ str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待
 | `internal/decode/column` | 桁の決まった書式の数値と時刻の読み取り |
 | `internal/decode/bits` | ビット単位の読み書きと検査符号 |
 | `internal/encode/rtcm3` | RTCM3 の観測、放送暦、観測点の符号化 |
-| `internal/config` | 設定243件(MALIB の242件と、加えた1件)の読み書き |
+| `internal/config` | 設定244件(MALIB の242件と、加えた2件)の読み書き |
 | `internal/kf` | カルマンフィルタ。使っている状態だけを詰めて持つ |
 | `internal/solution` | 測位解と、位置、NMEA、統計の出力 |
 | `internal/postproc` | 後処理。入力の確認、エポックごとの処理、解の書き出し |
@@ -238,6 +238,8 @@ RTCM3 の多くのメッセージには週が書かれていないので、フ�
 ## MALIB に無い機能
 
 - **`pos1-tropmapf`(`nmf` か `gmf`、既定は `nmf`):** 対流圏の写像関数を選びます。`nmf` は MALIB と同じ Niell、`gmf` は全球写像関数です。使うのは、対流圏遅延を推定する PPP(`pos1-tropopt` が `est-ztd` か `est-ztdgrad`)だけです。単独測位の結果は変わりません。`gmf` で得た成果を発表するときは、IERS Conventions のソフトウェアを使ったことを明記してください(使用条件の4項)。
+- **電離層フリー結合の PPP-AR:** `pos1-ionoopt=dual-freq` でも整数を決めます。MALIB は `est-stec` でしか決めず、`dual-freq` では `pos2-armode` によらず実数の解になります。2周波の位相と擬似距離からワイドレーンを、続いて電離層フリー結合のナローレーンを決めます。GPS、Galileo、QZSS、BeiDou のうち `pos2-arsys` で選んだ系について、2つの周波数が同じ衛星の間で差をとります。衛星の位相バイアスの補正が要ります。整数の検定には `pos2-carthres1`(比)と `pos2-carthres2`(位置の標準偏差、m)を、衛星を外して決め直す回数の上限には `pos2-armaxiter` を使い、`pos2-car` によらず同じ方法で決めます。MALIB と同じ実数の解にするには、`pos2-armode=off` を指定してください。
+- **`pos2-arpartial`(`off` か `on`、既定は `off`):** 相対測位で、全衛星の整数が比の検定に通らないとき、仰角の低い衛星から1機ずつ外して、残りの衛星の整数を決めます。二重差が8個を下回ったら、実数の解にします。外した衛星の位相バイアスは実数のままです。
 - **国土地理院のアンテナ位相特性(`GSI_PCV.TXT`):** 受信アンテナのファイルとして読めます。相対位相特性なので、基線の両端のアンテナをこのファイルから取る相対測位で使ってください。絶対位相特性の衛星アンテナを使う PPP には使えません。
 
 ## 計算の再現性

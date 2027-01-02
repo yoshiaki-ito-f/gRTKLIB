@@ -100,7 +100,14 @@ type track struct {
 	azel    coord.AzEl // 単独測位の位置から見た方向
 	windup  float64    // 位相の巻き込み(cycle)
 	signal  [maxFreq]signalTrack
+	wide    wideLaneMean
 	holding [gnss.MaxSat + 1]bool // 整数の組として、すでに数えている相手
+}
+
+// wideLaneMean は、Melbourne-Wübbena 結合による、ワイドレーンのアンビギュイティの平均。
+type wideLaneMean struct {
+	mean, weight float64    // 平均(cycle)と、重みの和
+	last         gtime.Time // 最後に加えた時刻
 }
 
 // observation は、1機の衛星の観測と、それに関する計算の途中の値。
@@ -260,6 +267,9 @@ func (s *Solver) prepare(obs []gnss.Observation, sats []spp.Satellite, nav navst
 		}
 		t.signal[0].SNR = o.Signal[0].SNR
 		s.detectSlip(&o)
+		if t.signal[0].Slip != 0 || t.signal[1].Slip != 0 {
+			t.wide = wideLaneMean{}
+		}
 		s.obs = append(s.obs, o)
 	}
 }
@@ -448,7 +458,7 @@ func (s *Solver) correction(nav navstore.View, o *observation, f int) (gnss.Code
 
 // resolve は、s.work の位相の整数を決めて拘束する。
 func (s *Solver) resolve(sol *solution.Solution) resolution {
-	if s.cfg.AR.Mode < config.ARContinuous || s.cfg.Iono != config.IonoEstimate {
+	if s.cfg.AR.Mode < config.ARContinuous || s.cfg.Iono != config.IonoEstimate && s.cfg.Iono != config.IonoFree {
 		return floatOnly
 	}
 	s.arSats = s.arSats[:0]
@@ -463,6 +473,12 @@ func (s *Solver) resolve(sol *solution.Solution) resolution {
 			}
 			a.Bias[f] = keyBias(o.Sat, f)
 		}
+		if s.cfg.Iono == config.IonoFree {
+			if a.Phase[1] = o.Signal[1].Phase != 0; o.freq[1] != 0 {
+				a.Lambda[1] = coord.C / o.freq[1]
+			}
+			a.Wide, a.WideStd = s.averageWide(o)
+		}
 		s.arSats = append(s.arSats, a)
 	}
 	r := s.ar.Resolve(s.arSats, s.work, keyPos)
@@ -476,6 +492,32 @@ func (s *Solver) resolve(sol *solution.Solution) resolution {
 		}
 	}
 	return [...]resolution{pppar.None: floatOnly, pppar.WideLane: wideLane, pppar.Full: fullFix}[r.Level]
+}
+
+// wideStd は、天頂の衛星の、1エポックの Melbourne-Wübbena 結合の標準偏差(cycle)。
+const wideStd = 0.7
+
+// averageWide は、このエポックの Melbourne-Wübbena 結合を平均に加え、平均とその標準偏差(cycle)を
+// 返す。この結合は幾何学的な距離と電離層遅延を含まず、ワイドレーンのアンビギュイティだけになる。
+// 平均が無ければ、標準偏差を 0 とする。
+func (s *Solver) averageWide(o *observation) (mean, std float64) {
+	w, g := &o.track.wide, &o.track.signal
+	if (g[0].changed|g[1].changed)&(discontinuityChanged|phaseSourceChanged) != 0 || g[0].Outage > 1 {
+		*w = wideLaneMean{}
+	}
+	l, p := s.correct(o, o.azel, s.satelliteDelay(o, position(s.work)), s.receiverDelay(o.azel), o.track.windup)
+	if l[0] != 0 && l[1] != 0 && p[0] != 0 && p[1] != 0 && w.last != o.Time {
+		f1, f2 := o.freq[0], o.freq[1]
+		v := (l[0]*f1-l[1]*f2)/coord.C - (f1-f2)/(f1+f2)*(p[0]*f1+p[1]*f2)/coord.C
+		add := square(math.Sin(o.azel.El))
+		w.weight += add
+		w.mean += add / w.weight * (v - w.mean)
+		w.last = o.Time
+	}
+	if w.weight == 0 {
+		return 0, 0
+	}
+	return w.mean, wideStd / math.Sqrt(w.weight)
 }
 
 // finish は、解と衛星ごとの状態を更新する。
