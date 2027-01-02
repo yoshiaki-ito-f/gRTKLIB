@@ -5,7 +5,7 @@ RTKLIB Go換装の比較試験で使う正解データを、同じ手順で何�
 ## 使い方
 
 ```
-make                                   # すべて作って、記録したSHA-256と照合する(4コアで約9分)
+make                                   # すべて作って、記録したSHA-256と照合する(4コアで約11分)
 make SEED=/path/igs-testdata_2026-08-05  # 取得済みのIGS点データを使う(照合は同じ)
 make WORK=/path                        # 作業場所を変える(既定は./work、約1.5 GB)
 make threshold                         # RTKの合格基準を計測し直す(4コアで約15分)
@@ -18,9 +18,12 @@ make threshold                         # RTKの合格基準を計測し直す(4�
 | `work/golden/` | rnx2rtkpの全体比較。51シナリオの`.pos`、残差と状態(`-y 2`)、PPPの状態ベクトル(`-opkf 1`、2シナリオ) | 115 MB |
 | `work/golden-func/` | 関数単位。65関数、18,141件([説明](golden-func.README.md)) | 4.4 MB |
 | `work/golden-decode/` | 解読後の観測、暦、SSR、L6Dの電離層補正。12種類 | 42 MB |
+| `work/golden-rt/` | rtkrcvの全体比較。7シナリオの入力の記録、`.pos`、残差 | 25 MB |
 | `options/` | 設定242件の対応表([説明](options/README.md)) | リポジトリに含む |
 
 Goの試験は、環境変数`MALIB_GOLDEN_FUNC`(または`testdata/golden-func`)から関数単位の正解データを読む。例: `MALIB_GOLDEN_FUNC=$PWD/tools/golden/work/golden-func go test ./...`
+
+全体比較の試験は、`MALIB_DATA`(`work/data`)に加えて、`MALIB_GOLDEN`(`work/golden`)、`MALIB_GOLDEN_DECODE`(`work/golden-decode`)、`MALIB_GOLDEN_RT`(`work/golden-rt`)を読む。指定しなければ、その試験を飛ばす。
 
 ## リポジトリに置くもの
 
@@ -32,7 +35,7 @@ Goの試験は、環境変数`MALIB_GOLDEN_FUNC`(または`testdata/golden-func`
 - `expected/`: 正解データのSHA-256
 - `scripts/`、`csrc/`: 手順
 
-`scenarios/`の設定ファイルのうち2つ(rnx2rtkp_sample.conf、pppar_mizu.conf)は、MALIB同梱の設定をもとにしている。MALIBのライセンス表示は`scenarios/LICENSE-MALIB.txt`にある。
+`scenarios/`の設定ファイルのうち3つ(rnx2rtkp_sample.conf、pppar_mizu.conf、rt_pppar.conf)は、MALIB同梱の設定をもとにしている。MALIBのライセンス表示は`scenarios/LICENSE-MALIB.txt`にある。
 
 ## 再現性のための決まり
 
@@ -84,3 +87,25 @@ IGS点のデータでの計測をもとに、仮の値だった1 mmを次の基�
 Go版(amd64)と、`rtk-combined`のFLOATを除く全エポックを比べた(2027-01-01)。相対測位の29シナリオで、種別と衛星数の不一致とエポックの欠けは0件、位置の差の最大は0.111 mmだった。残差、電離層、対流圏、スリップの回数などの統計も、書式の最終桁の2つ分以内で一致した。
 
 `rtk-combined`のFLOATは、6時間のFIXの平均からのずれが、MALIBでは最大196 mm(RMS 39 mm)、Go版では最大64 mm(RMS 36 mm)だった。Go版は桁落ちを防いでいるため、重みが安定する。
+
+## rtkrcvとの比較
+
+MALIBの`rtkrcv`は、入力を読む周期と計算が別々に進むため、同じ記録を再生しても、補正が間に合うかどうかが毎回変わる。同じ設定で動かしたMALIBどうしで、位置が最大7.4 mm違った。そこで、`csrc/rtkrcv_replay.c`で、受信の順を固定して比べる。
+
+- MALIBのソースは変えない。`rtksvr.c`と`rtkrcv.c`をそのまま取り込み、スレッドを起動せずに、記録したデータを時刻タグの順に1バイトずつ渡して、`rtksvr.c`の解読と測位の関数を呼ぶ。同じ時刻のデータは入力の番号の順に渡す。
+- Go版は`-virtual`で動かす。時計は記録の時刻どおりに進み、同じ順に処理する。
+- RTKの入力は、1 HzのRINEXから作ったRTCM3に、到着の遅れを付けた時刻タグを加えたものである。
+
+| シナリオ | 内容 | エポック | 位置の差の最大 |
+|---|---|---|---|
+| `pppar-l6` | MALIB同梱の記録の先頭20分。BINEXと、L6E、L6D | 1,183 | 0.111 mm |
+| `pppar-gap` | 同じ記録で、補正を3分、受信機を1分切断 | 981 | 0.111 mm |
+| `rtk-1hz` | RTK。基準局が1.3秒遅れる | 898 | 0.100 mm |
+| `rtk-gap` | RTK。移動局と基準局を1分ずつ切断 | 840 | 0 |
+| `dgps-average` | 基準局の位置を単独測位の平均で求めるDGPS | 300 | 0 |
+| `movingbase` | 移動基線 | 300 | 0 |
+| `single` | 単独測位 | 300 | 0 |
+
+どのシナリオも、解の種別と衛星数の不一致、エポックの欠けは0件だった(2027-01-02、amd64)。合格基準はRTKと同じ0.5 mmである。
+
+@@24H@@

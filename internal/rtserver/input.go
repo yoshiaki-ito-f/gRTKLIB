@@ -114,7 +114,9 @@ func (s *Server) event(in *input, ev decode.Event) {
 	case decode.Correction:
 		s.correction(in)
 	case decode.Invalid:
-		in.counts.Errors++
+		if in.format != config.InputL6 { // L6 では、中身の無いメッセージや途中のメッセージも含むので、数えない
+			in.counts.Errors++
+		}
 	}
 }
 

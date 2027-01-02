@@ -137,6 +137,12 @@ type Server struct {
 
 // Start は、入力を調べてから運転を始める。問題があれば、内容を Message に書いて誤りを返す。
 func Start(o Options) (*Server, error) {
+	if o.Keep == nil {
+		o.Keep = NewKeep()
+	}
+	if o.Message == nil {
+		o.Message = io.Discard
+	}
 	cfg := *o.Config
 	s := &Server{opt: o, cfg: &cfg, keep: o.Keep, log: o.Log, done: make(chan struct{}), began: time.Now()}
 	r := &auxdata.Report{W: o.Message}
