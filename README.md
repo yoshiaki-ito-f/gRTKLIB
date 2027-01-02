@@ -2,7 +2,7 @@
 
 [MALIB](https://github.com/JAXA-SNU/MALIB) v1.3.0(コミット f543fd8)の `rnx2rtkp` と `rtkrcv` を Go で再実装するプロジェクトです。設定ファイル、引数、出力の書式は MALIB と互換にします。MALIB に無い `str2str` は、[RTKLIB EX](https://github.com/rtklibexplorer/RTKLIB) 2.5.1(コミット a30fb2f)を基準にします。
 
-後処理の `rnx2rtkp`、リアルタイム処理の `rtkrcv`、データを中継する `str2str` を使えます。測位の機能は次のとおりです。
+後処理の `rnx2rtkp`、リアルタイム処理の `rtkrcv`、データを中継し、形式を変換する `str2str` を使えます。測位の機能は次のとおりです。
 
 - 単独測位(`-p 0`)
 - PPP(`ppp-kine`、`ppp-static`、`ppp-fixed`)。MADOCA-PPP の補正(L6E、L6D)、RTCM の SSR、精密暦を使います。
@@ -26,17 +26,18 @@ rtkrcv -virtual -o rtkrcv.conf           # 記録したファイルを、待た�
 
 ## str2str の使い方
 
-1つの入力に届いたデータを、そのまま4つまでの出力へ渡します。受信機の形式によらず使えます。
+1つの入力に届いたデータを、4つまでの出力へ渡します。そのまま渡す中継は、受信機の形式によらず使えます。RTCM3 と BINEX は、RTCM3 に変換して渡すこともできます。
 
 ```sh
 str2str -in serial://ttyACM0:115200 -out tcpsvr://:5000 -out rover_%Y%m%d%h.ubx::S=1
 str2str -in tcpcli://192.168.0.10:28785 -out ntrips://:pass@caster.example:2101/MOUNT
+str2str -virtual -in rover.bnx#binex -msg "1077,1087,1097,1117,1127,1019,1020,1006(10)" -out rover.rtcm3#rtcm3 # BINEX を RTCM3 に変換する
 str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待たずに最後まで処理して終わる
 ```
 
 - **引数:** 名前と意味は RTKLIB EX と同じです。`-h` で一覧を表示します。
 - **入出力の種類:** ファイル、標準入出力、シリアル、TCP、NTRIP、UDP です。
-- **形式の変換:** まだできません。出力に `#rtcm3` などを付けると、始める前に誤りを表示します。
+- **形式の変換:** RTCM3 と BINEX の入力を、RTCM3 の指定したメッセージに変換できます。入力と出力の両方に `#binex`、`#rtcm3` のように形式を付け、`-msg` を対象の `-out` より前に書きます。UBX や SBF などは、中継だけができます。
 - **止め方:** Ctrl-C か SIGTERM で止めます。`-virtual` が無ければ、入力のファイルが終わっても動き続けます。
 - **ファイルの入力:** 時刻タグの無いファイルは、相手がつながるのを `-s` の時間まで待ってから読み始め、送信が間に合う速さで読みます。
 
@@ -74,6 +75,7 @@ str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待
 | `internal/auxdata` | 補助のファイル(アンテナ、バイアスなど)の確認と読み込み |
 | `internal/stream` | 入出力のストリーム(ファイル、シリアル、TCP、UDP、NTRIP)。切断の検出とつなぎ直し |
 | `internal/relay` | 1つの入力からいくつかの出力への中継 |
+| `internal/convert` | 受信したデータの解読と、RTCM3 のメッセージへの変換。送る時期の決定 |
 | `internal/command` | 受信機への命令のファイルの読み取り |
 | `internal/eventlog` | 処理中の誤りや警告の記録 |
 | `internal/rtserver` | リアルタイム処理。入力の受信、到着順の解読と測位、解の出力 |
@@ -81,7 +83,7 @@ str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待
 | `internal/golden` | MALIB から作った正解データを試験で読む |
 | `cmd/rnx2rtkp` | 後処理のコマンド |
 | `cmd/rtkrcv` | リアルタイム処理のコマンド |
-| `cmd/str2str` | 中継のコマンド |
+| `cmd/str2str` | 中継と変換のコマンド |
 | `cmd/kfreplay`、`tools/kfproto` | フィルタの計算を MALIB と比べる道具 |
 
 ## 試験
@@ -95,7 +97,7 @@ MALIB との比較には、MALIB の関数を直接呼んで作った正解デ�
 
 解読の比較には、入力ファイルの場所 `MALIB_DATA` と、MALIB の解読結果の場所 `MALIB_GOLDEN_DECODE` も指定します。
 
-測位結果の比較には、`MALIB_DATA` と、MALIB の `rnx2rtkp` で作った解の場所 `MALIB_GOLDEN` を指定します。リアルタイム処理の比較には、`MALIB_DATA` と、MALIB の `rtkrcv` で作った解の場所 `MALIB_GOLDEN_RT` を指定します。RTCM3 の符号化の比較には、RTKLIB EX で作ったメッセージの場所 `RTKLIB_EX_GOLDEN` を指定します。作り方は [tools/golden/README.md](tools/golden/README.md) にあります。
+測位結果の比較には、`MALIB_DATA` と、MALIB の `rnx2rtkp` で作った解の場所 `MALIB_GOLDEN` を指定します。リアルタイム処理の比較には、`MALIB_DATA` と、MALIB の `rtkrcv` で作った解の場所 `MALIB_GOLDEN_RT` を指定します。RTCM3 の符号化の比較には、RTKLIB EX で作ったメッセージの場所 `RTKLIB_EX_GOLDEN` を指定します。形式の変換の比較には、`MALIB_DATA` も指定します。作り方は [tools/golden/README.md](tools/golden/README.md) にあります。
 
 ## MALIB との意図した差分
 
@@ -198,7 +200,7 @@ RTKLIB EX 2.5.1 との差です。
 | 知らない引数 | 説明を表示して、正常に終わる | 誤りを表示して終わる |
 | ファイルに書けない | 知らせない | 状態の行に表示し、終了コード 1 で終わる |
 
-RTCM3 の符号化は、次の差を除き、EX とすべてのバイトが一致します。`str2str` からはまだ使えません。
+RTCM3 の符号化は、次の差を除き、EX とすべてのバイトが一致します。
 
 | 場所 | RTKLIB EX の動作 | gRTKLIB の動作 |
 |---|---|---|
@@ -210,6 +212,26 @@ RTCM3 の符号化は、次の差を除き、EX とすべてのバイトが一�
 | 1020 の健康状態(ln) | 別のビットを書く | 正しいビットを書く |
 | 1041 の予備のビット | 前のメッセージの値が残る | 0 にする |
 | 1005、1006 の位置 | 0.1 mm 未満を切り捨てる。受け取った位置を送り直すと 0.1 mm ずれることがある | 四捨五入する |
+
+形式の変換では、次の点が違います。
+
+| 場所 | RTKLIB EX の動作 | gRTKLIB の動作 |
+|---|---|---|
+| 変換の入力の形式 | 受信機の独自形式も使える | RTCM3 と BINEX だけ。ほかは誤りを表示して始めない |
+| `-msg` の誤った番号 | 何も送らない | 誤りを表示して始めない |
+| `-msg` のメッセージの数 | 32個まで。超えた分は捨てる | 31個まで。超えると誤りを表示して始めない |
+| 記録したファイルの変換 | 定期に送るメッセージの時期を、計算機の時計で決める | `-virtual` なら、観測の時刻で決める |
+| 観測を間引くとき(`1077(30)` など) | 送らない時刻に位相が途切れたことを知らせない | 次に送るメッセージで知らせる |
+| 間隔を決めて送る暦 | 暦のある衛星が1つだけだと、1度しか送らない。衛星番号1の暦が無いと、始めの1回を送らない | 間隔ごとに送る |
+| Galileo の 1045 と 1046 | 片方の暦が届くと、もう片方も送り直す | 届いたものだけを送る |
+| 分からない観測点の情報 | 位置 0 や空の名前を送る | 送らずに、1度だけ警告する |
+| `-sta` を指定したときの観測点の情報 | RTCM3 の入力では引数の値だけ、BINEX では入力の値だけを使う | 引数の値を使い、無い項目を入力で補う。指定しなければ、その逆にする |
+| BINEX に周波数チャンネルの無い GLONASS の衛星 | 位相が無い | 暦のチャンネルを使って、位相も送る |
+| BINEX の GLONASS の 3X | 位相も送る | 擬似距離だけを送る |
+| 1衛星の信号の数 | 7個まで | 15個まで |
+| `-o` | 効果が無い | 警告する |
+
+RTCM3 の多くのメッセージには週が書かれていないので、ファイルの変換では、時刻タグの時刻か、無ければファイルの更新日時を基準にします。
 
 `-virtual` は EX に無い引数です。時刻タグのある記録では、出力のファイル名と時刻タグにも、記録した時刻を使います。
 

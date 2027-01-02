@@ -19,7 +19,7 @@ make threshold                         # RTKの合格基準を計測し直す(4�
 | `work/golden-func/` | 関数単位。65関数、18,141件([説明](golden-func.README.md)) | 4.4 MB |
 | `work/golden-decode/` | 解読後の観測、暦、SSR、L6Dの電離層補正。12種類 | 42 MB |
 | `work/golden-rt/` | rtkrcvの全体比較。7シナリオの入力の記録、`.pos`、残差 | 25 MB |
-| `work/golden-ex/` | RTKLIB EX 2.5.1のRTCM3の符号化。入力の値と、作ったメッセージ。3種類、約3万7千件([説明](#rtklib-exの正解データ)) | 97 MB |
+| `work/golden-ex/` | RTKLIB EX 2.5.1のRTCM3の符号化。入力の値と、作ったメッセージ。3種類、約3万7千件。形式の変換の出力、5種類([説明](#rtklib-exの正解データ)) | 103 MB |
 | `options/` | 設定242件の対応表([説明](options/README.md)) | リポジトリに含む |
 
 Goの試験は、環境変数`MALIB_GOLDEN_FUNC`(または`testdata/golden-func`)から関数単位の正解データを読む。例: `MALIB_GOLDEN_FUNC=$PWD/tools/golden/work/golden-func go test ./...`
@@ -58,6 +58,22 @@ MALIBに無い`str2str`は、RTKLIB EX 2.5.1を基準にする。`make golden-ex
 EXが誤った値や不定の値を書くメッセージは、比べる相手にならないので`skip`と記録する。条件は`csrc/rtcm3_encode.c`の`capture`にある。観測の欄が途中で変わった信号を含むメッセージは、EXの追尾の状態が別の信号のものになるため、試験の側で除く。
 
 比べた結果(2027-01-02、amd64): 31,873件のすべてのバイトが一致した。除いたのは、合成データの5,308件(多くは、1001〜1012の位相が20ビットに入らないもの)と、TID1の105件、BINEXの68件である。
+
+### 形式の変換
+
+`csrc/convert.c`で、`streamsvr.c`の変換の関数に、記録を1バイトずつ渡す。計算機の時計は、観測の時刻に差し替える。条件は`scenarios/convert.txt`にある。
+
+Goの試験(`internal/convert`)は、`RTKLIB_EX_GOLDEN`と`MALIB_DATA`を読み、メッセージの順序と数、暦と観測点のメッセージのバイト列、解読した観測の値を比べる。EXの不具合と、READMEに書いた意図した差は除く。観測のメッセージは、欄の順や追尾の状態の持ち方がEXと違うため、バイト列では一致しないことがある。位相は、整数波長のずれを許す。
+
+| 条件 | メッセージ | バイト列も一致 | 比べた信号 |
+|---|---|---|---|
+| `binex-msm7` | 18,237 | 15,473 | 308,067 |
+| `binex-interval` | 8,902 | 6,768 | 30,819 |
+| `binex-legacy` | 5,685 | 5,584 | 78,482 |
+| `rtcm3-msm7` | 1,804 | 1,478 | 12,295 |
+| `rtcm3-legacy` | 149 | 99 | 1,330 |
+
+MALIB同梱の24時間のBINEX(95 MB)でも、MSM7と暦の436,742件、30秒間隔のMSM4と暦などの198,737件を同じ方法で比べ、合格した(2027-01-02、amd64)。Go版は`-virtual`で3つの出力を同時に作り、約15秒かかった。メモリーは約15 MBで、増え続けなかった。記録を待たずに処理したもので、実時間で24時間動かしたものではない。
 
 ## 使わない設定
 

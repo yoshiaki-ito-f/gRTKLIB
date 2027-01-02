@@ -7,12 +7,13 @@ import (
 	"strings"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/convert"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 )
 
 const maxOutputs = 4
 
-// format は、データの形式。中継では使わない。
+// format は、データの形式。出力に指定すれば、変換する。
 type format string
 
 // formats は、RTKLIB で使える形式の名前。
@@ -26,6 +27,7 @@ type endpoint struct {
 	format  format // 空なら指定なし
 	log     string
 	command string // 受信機への命令のファイル
+	message string // 変換して送るメッセージ。-out より前の -msg の値
 }
 
 // flags は、起動の引数。
@@ -44,11 +46,12 @@ type flags struct {
 	warnings                                           []string
 }
 
-// conversion は、形式の変換の引数。変換は中継に使わないので、いまは受け付けるだけである。
+// conversion は、形式の変換の引数。
 type conversion struct {
-	station, options  string
-	antenna, receiver string
-	offset            coord.ENU
+	station  int // 0 なら、入力の番号を使う
+	options  string
+	antenna  [3]string // 型、シリアル番号、設置番号
+	receiver [3]string // 型、版、シリアル番号
 }
 
 // schemes は、パスの先頭の種類の名前。
@@ -81,11 +84,23 @@ func parseStream(s string) (e endpoint, err error) {
 	return e, nil
 }
 
+// setup は、アンテナの設置番号を読む。空なら 0。
+func setup(s string) (int, error) {
+	if s == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil || n < 0 || n > 255 {
+		return 0, fmt.Errorf("invalid antenna setup: %s", s)
+	}
+	return n, nil
+}
+
 func parse(args []string) (f flags, err error) {
 	f.timeout, f.reconnect, f.swap, f.display = 10000, 10000, 30, 5000
 	f.in.kind = config.StreamFile
 	commands := [maxOutputs + 1]string{}
-	log := ""
+	log, message := "", convert.DefaultMessages
 	takeLog := func() string { l := log; log = ""; return l }
 	dropLog := func() {
 		if log != "" {
@@ -126,6 +141,16 @@ func parse(args []string) (f flags, err error) {
 			}
 			return v
 		}
+		// names は、コンマで区切った、3個までの文字列を返す。
+		names := func() (v [3]string) {
+			s := text()
+			list := strings.Split(s, ",")
+			if err == nil && len(list) > len(v) {
+				err = fmt.Errorf("%s: up to %d items: %s", name, len(v), s)
+			}
+			copy(v[:], list)
+			return v
+		}
 		switch name {
 		case "-in", "-out":
 			s := text()
@@ -142,6 +167,7 @@ func parse(args []string) (f flags, err error) {
 				if len(f.out) == maxOutputs {
 					err = fmt.Errorf("too many -out: up to %d", maxOutputs)
 				}
+				e.message = message
 				f.out = append(f.out, e)
 			} else if hasIn {
 				err = errors.New("-in can be given only once")
@@ -165,17 +191,24 @@ func parse(args []string) (f flags, err error) {
 		case "-px":
 			f.position, f.setPosition = coord.ECEF(numbers()), true
 		case "-msg":
-			text()
+			message = text()
 		case "-sta":
-			f.convert.station = text()
+			f.convert.station = integer(0)
+			if err == nil && f.convert.station > 4095 {
+				err = errors.New("-sta: up to 4095")
+			}
 		case "-opt":
 			f.convert.options = text()
 		case "-a":
-			f.convert.antenna = text()
+			f.convert.antenna = names()
+			if _, e := setup(f.convert.antenna[2]); err == nil && e != nil {
+				err = fmt.Errorf("-a: %w", e)
+			}
 		case "-i":
-			f.convert.receiver = text()
+			f.convert.receiver = names()
 		case "-o":
-			f.convert.offset = coord.ENU(numbers())
+			numbers()
+			f.warnings = append(f.warnings, "-o is not used")
 		case "-s":
 			f.timeout = integer(0)
 		case "-r":
@@ -213,7 +246,7 @@ func parse(args []string) (f flags, err error) {
 		}
 	}
 	if len(f.out) == 0 {
-		f.out = []endpoint{{kind: config.StreamFile, log: takeLog()}}
+		f.out = []endpoint{{kind: config.StreamFile, log: takeLog(), message: message}}
 	}
 	dropLog()
 	f.in.command = commands[0]
