@@ -1,6 +1,7 @@
 package postproc
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
@@ -141,6 +142,18 @@ func (j *Job) pass(d *data, out *output, rover, base []epoch, backward, final bo
 			return err
 		}
 	}
+	var held *located // 区間全体の整数を決めるときに、解き直すまで書かずに置く最後の解
+	write := emit
+	if j.Config.AR.Session {
+		emit = func(l *located) error {
+			last := held
+			held = &located{l.Solution, l.base}
+			if last == nil {
+				return nil
+			}
+			return write(last)
+		}
+	}
 	for _, e := range rover {
 		for _, c := range d.corrections {
 			if err := c.advance(e.time, d.nav); err != nil {
@@ -167,9 +180,19 @@ func (j *Job) pass(d *data, out *output, rover, base []epoch, backward, final bo
 		}
 	}
 	if rec != nil {
-		_, err = out.kf.Write(rec.AppendTrailer(nil))
+		if _, err := out.kf.Write(rec.AppendTrailer(nil)); err != nil {
+			return err
+		}
 	}
-	return err
+	if held == nil {
+		return nil
+	}
+	if n, ok := s.ResolveSession(&held.Solution); ok {
+		fmt.Fprintf(j.Stderr, "session ambiguity resolution: fixed %d of %d\n", n.Fixed, n.Total)
+	} else {
+		fmt.Fprintf(j.Stderr, "warning: session ambiguity resolution failed (fixed %d of %d); the last solution is used as is\n", n.Fixed, n.Total)
+	}
+	return write(held)
 }
 
 // lastSolution は、スタティックで1つだけ書く解(out-solstatic=single)。

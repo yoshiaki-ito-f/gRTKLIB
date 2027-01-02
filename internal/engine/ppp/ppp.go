@@ -9,6 +9,7 @@ import (
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/arcs"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/pppar"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/ephem"
@@ -100,14 +101,9 @@ type track struct {
 	azel    coord.AzEl // 単独測位の位置から見た方向
 	windup  float64    // 位相の巻き込み(cycle)
 	signal  [maxFreq]signalTrack
-	wide    wideLaneMean
+	arc     arcs.Arc              // いまの弧。電離層フリー結合だけで使う
+	before  arcs.Arc              // このエポックを処理する前の弧
 	holding [gnss.MaxSat + 1]bool // 整数の組として、すでに数えている相手
-}
-
-// wideLaneMean は、Melbourne-Wübbena 結合による、ワイドレーンのアンビギュイティの平均。
-type wideLaneMean struct {
-	mean, weight float64    // 平均(cycle)と、重みの和
-	last         gtime.Time // 最後に加えた時刻
 }
 
 // observation は、1機の衛星の観測と、それに関する計算の途中の値。
@@ -135,6 +131,7 @@ type Solver struct {
 	sel    *gnss.Selection
 	bias   *biases
 	iono   ionoConstraint
+	arcs   *arcs.Store // 区間全体の整数を決めないなら nil
 	ar     *pppar.Resolver
 	assist bool    // 広域電離層補正で電離層の状態を拘束する
 	nfreq  int     // 観測の周波数の数
@@ -181,8 +178,13 @@ func New(cfg *config.Config, tab *Tables) *Solver {
 		s.nsig = 1
 	}
 	s.maxGap = math.Trunc(option(cfg.PPPOpt, "-GAP_RESION=", 120))
+	size := numKeys
+	if cfg.AR.Session {
+		size += arcs.MaxStored
+		s.arcs = arcs.NewStore(kf.Key(numKeys))
+	}
 	for _, p := range []**kf.State{&s.state, &s.fixed, &s.updated, &s.work} {
-		*p = kf.NewState(numKeys)
+		*p = kf.NewState(size)
 	}
 	return s
 }
@@ -228,6 +230,7 @@ func (s *Solver) prepare(obs []gnss.Observation, sats []spp.Satellite, nav navst
 	for i := range s.tracks {
 		t := &s.tracks[i]
 		t.used = false
+		t.before = t.arc
 		for f := range s.nfreq {
 			t.signal[f].Slip, t.signal[f].Fix, t.signal[f].Valid = 0, 0, false
 			t.signal[f].Outage++
@@ -268,7 +271,7 @@ func (s *Solver) prepare(obs []gnss.Observation, sats []spp.Satellite, nav navst
 		t.signal[0].SNR = o.Signal[0].SNR
 		s.detectSlip(&o)
 		if t.signal[0].Slip != 0 || t.signal[1].Slip != 0 {
-			t.wide = wideLaneMean{}
+			t.arc.Wide = arcs.Mean{}
 		}
 		s.obs = append(s.obs, o)
 	}
@@ -494,30 +497,21 @@ func (s *Solver) resolve(sol *solution.Solution) resolution {
 	return [...]resolution{pppar.None: floatOnly, pppar.WideLane: wideLane, pppar.Full: fullFix}[r.Level]
 }
 
-// wideStd は、天頂の衛星の、1エポックの Melbourne-Wübbena 結合の標準偏差(cycle)。
-const wideStd = 0.7
-
 // averageWide は、このエポックの Melbourne-Wübbena 結合を平均に加え、平均とその標準偏差(cycle)を
 // 返す。この結合は幾何学的な距離と電離層遅延を含まず、ワイドレーンのアンビギュイティだけになる。
 // 平均が無ければ、標準偏差を 0 とする。
 func (s *Solver) averageWide(o *observation) (mean, std float64) {
-	w, g := &o.track.wide, &o.track.signal
+	w, g := &o.track.arc.Wide, &o.track.signal
 	if (g[0].changed|g[1].changed)&(discontinuityChanged|phaseSourceChanged) != 0 || g[0].Outage > 1 {
-		*w = wideLaneMean{}
+		*w = arcs.Mean{}
 	}
 	l, p := s.correct(o, o.azel, s.satelliteDelay(o, position(s.work)), s.receiverDelay(o.azel), o.track.windup)
-	if l[0] != 0 && l[1] != 0 && p[0] != 0 && p[1] != 0 && w.last != o.Time {
+	if l[0] != 0 && l[1] != 0 && p[0] != 0 && p[1] != 0 {
 		f1, f2 := o.freq[0], o.freq[1]
 		v := (l[0]*f1-l[1]*f2)/coord.C - (f1-f2)/(f1+f2)*(p[0]*f1+p[1]*f2)/coord.C
-		add := square(math.Sin(o.azel.El))
-		w.weight += add
-		w.mean += add / w.weight * (v - w.mean)
-		w.last = o.Time
+		w.Add(o.Time, v, o.azel.El)
 	}
-	if w.weight == 0 {
-		return 0, 0
-	}
-	return w.mean, wideStd / math.Sqrt(w.weight)
+	return w.Value, w.Std()
 }
 
 // finish は、解と衛星ごとの状態を更新する。
@@ -532,6 +526,7 @@ func (s *Solver) finish(nav navstore.View, sol *solution.Solution, status soluti
 				g.Outage = 0
 				if f == 0 {
 					sol.NumSat++
+					s.extend(o)
 				}
 			}
 			g.SNR = o.Signal[f].SNR
@@ -570,6 +565,41 @@ func (s *Solver) finish(nav navstore.View, sol *solution.Solution, status soluti
 			sol.ClockBias[i] = v / coord.C
 		}
 	}
+}
+
+// extend は、衛星 o のいまの弧に、このエポックを加える。
+func (s *Solver) extend(o *observation) {
+	a := &o.track.arc
+	a.Duration += math.Abs(s.tt)
+	if a.Group = int(o.system); !s.cfg.AR.Systems.Has(o.Sat.System()) || o.system == gnss.GLONASS {
+		a.Group = -1
+	}
+	for f := range a.Lambda {
+		if a.Lambda[f] = 0; o.freq[f] != 0 {
+			a.Lambda[f] = coord.C / o.freq[f]
+		}
+	}
+}
+
+// end は、衛星 sat の弧を終わらせて、位相バイアスを x から除く。区間全体の整数を決めるなら、残しておく。
+// 補正を替えて同じエポックを解き直すことがあるので、弧の値は、エポックを処理する前のものを使う。
+func (s *Solver) end(x *kf.State, sat gnss.Sat, f int) {
+	k, t := keyBias(sat, f), &s.tracks[sat]
+	if s.arcs == nil || x.X(k) == 0 {
+		x.Drop(k)
+		return
+	}
+	s.arcs.End(x, k, t.before)
+	t.arc.Duration = 0
+}
+
+// ResolveSession は、これまでの全エポックの整数を1組に決めて、sol の位置を解き直す。
+func (s *Solver) ResolveSession(sol *solution.Solution) (arcs.Result, bool) {
+	var now []arcs.Active
+	for i := gnss.Sat(1); i <= gnss.MaxSat; i++ {
+		now = append(now, arcs.Active{Arc: s.tracks[i].arc, Bias: keyBias(i, 0)})
+	}
+	return s.arcs.Resolve(s.state, keyPos, now, sol)
 }
 
 // hold は、同じ衛星の組で整数が続けて決まり、実数の解を置き換えてよいかどうかを返す。

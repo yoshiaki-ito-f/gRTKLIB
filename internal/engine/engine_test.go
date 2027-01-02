@@ -129,3 +129,27 @@ func TestSession(t *testing.T) {
 			"NewSession が pos1-frequency を直すよう求める誤りを返すはずです: 返った誤り %v", err)
 	}
 }
+
+func TestCheckSession(t *testing.T) {
+	for name, x := range map[string]struct {
+		set func(*config.Config)
+		ok  bool
+	}{
+		"static":     {func(*config.Config) {}, true},
+		"ppp-static": {func(c *config.Config) { c.Mode, c.Trop = config.PPPStatic, config.TropZTD }, true},
+		"保持":         {func(c *config.Config) { c.AR.Mode = config.ARFixHold }, true},
+		"使わない":       {func(c *config.Config) { c.AR.Session, c.Mode = false, config.Kinematic }, true},
+		"キネマティック":    {func(c *config.Config) { c.Mode = config.Kinematic }, false},
+		"電離層を推定":     {func(c *config.Config) { c.Iono = config.IonoEstimate }, false},
+		"整数を決めない":    {func(c *config.Config) { c.AR.Mode = config.AROff }, false},
+		"瞬時":         {func(c *config.Config) { c.AR.Mode = config.ARInstantaneous }, false},
+		"前後の結合":      {func(c *config.Config) { c.Direction = config.Combined }, false},
+	} {
+		c := config.Default()
+		c.Mode, c.Iono, c.NumFreq, c.AR.Mode, c.AR.Session = config.Static, config.IonoFree, 2, config.ARContinuous, true
+		x.set(c)
+		if _, err := NewSession(c, new(Reference)); (err == nil) != x.ok {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

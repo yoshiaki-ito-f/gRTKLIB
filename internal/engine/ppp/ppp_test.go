@@ -223,7 +223,7 @@ func TestWideLaneMean(t *testing.T) {
 			sat, highest = o.Sat, o.azel.El
 		}
 	}
-	before := r.ppp.tracks[sat].wide
+	before := r.ppp.tracks[sat].arc.Wide
 	slip := func(obs []gnss.Observation) []gnss.Observation {
 		for i := range obs {
 			if obs[i].Sat == sat {
@@ -237,12 +237,43 @@ func TestWideLaneMean(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	after := r.ppp.tracks[sat].wide
-	if d := after.mean - before.mean; math.Abs(d-7) > 0.01 || after.weight > 3 || before.weight < 20 {
+	after := r.ppp.tracks[sat].arc.Wide
+	if d := after.Value - before.Value; math.Abs(d-7) > 0.01 || after.Std() < 0.4 || before.Std() > 0.16 {
 		t.Errorf("平均 %+v が %+v になりました", before, after)
 	}
 	if r.sol.Status != solution.Fix || r.distance() > 0.01 {
 		t.Errorf("%v、位置の差 %.4f m", r.sol.Status, r.distance())
+	}
+}
+
+// TestSession は、途中で位相が切れた衛星も含めて、区間全体の整数を決めることを確かめる。
+func TestSession(t *testing.T) {
+	c := settings()
+	c.Iono, c.AR.Mode, c.AR.Session = config.IonoFree, config.ARContinuous, true
+	r := newReceiver(t, c)
+	r.run(30)
+	sat := r.ppp.obs[0].Sat
+	for range 150 {
+		if err := r.next(func(obs []gnss.Observation) []gnss.Observation {
+			for i := range obs {
+				if obs[i].Sat == sat {
+					obs[i].Signal[0].Phase += 7
+				}
+			}
+			return obs
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := 0
+	for i := range gnss.MaxSat {
+		if r.ppp.state.X(keyBias(gnss.Sat(i+1), 0)) != 0 {
+			n++
+		}
+	}
+	res, ok := r.ppp.ResolveSession(&r.sol)
+	if !ok || res.Fixed < 8 || res.Total <= n-2 || r.sol.Status != solution.Fix || r.distance() > 0.01 {
+		t.Errorf("%+v %v、見えている衛星 %d 機。%v、位置の差 %.4f m", res, ok, n, r.sol.Status, r.distance())
 	}
 }
 

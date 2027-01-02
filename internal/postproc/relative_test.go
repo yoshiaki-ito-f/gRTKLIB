@@ -11,6 +11,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
 )
@@ -240,5 +241,59 @@ func TestLocateErrors(t *testing.T) {
 	d.station[1].DeltaECEF = true
 	if r, _ = j.locate(d, 1); math.Abs(r[2]-site.ECEF()[2]-0.3) > 1e-9 {
 		t.Errorf("%v", r)
+	}
+}
+
+// TestSession は、最後の解だけを、区間全体の整数を決めた解で置き換えることを確かめる。
+func TestSession(t *testing.T) {
+	// 第2周波数の観測は、第1周波数と同じ距離にする。cycle は、局ごとに時計とアンビギュイティを変える値。
+	dual := func(n int, cycle float64) string {
+		var s strings.Builder
+		types := fmt.Sprintf("%-60sSYS / # / OBS TYPES\n%-60sSYS / # / OBS TYPES\n", "G    4 C1C L1C C2W L2W", "E    4 C1C L1C C5Q L5Q")
+		fmt.Fprintf(&s, header, "OBSERVATION DATA", "M", types, "")
+		for i := range n {
+			at := day.Add(float64(i) * 30)
+			obs := enginetest.Observe(enginetest.Constellation(), site.ECEF(), [3]float64{}, at, 1000, 12)
+			c := at.Calendar()
+			fmt.Fprintf(&s, "> %04d %02d %02d %02d %02d%11.7f  0%3d\n", c.Year, c.Month, c.Day, c.Hour, c.Min, c.Sec, len(obs))
+			for _, o := range obs {
+				r, f2, amb := o.Signal[0].Range+100*cycle, gnss.FreqL2, cycle*float64(o.Sat)
+				if o.Sat.System() == gnss.Galileo {
+					f2 = gnss.FreqL5
+				}
+				fmt.Fprintf(&s, "%v%14.3f  %14.3f  %14.3f  %14.3f  \n", o.Sat, r, r*gnss.FreqL1/coord.C+amb, r, r*f2/coord.C+2*amb)
+			}
+		}
+		return s.String()
+	}
+	for _, x := range []struct {
+		n    int
+		want string
+		last string // 最後の解の種類
+	}{
+		{5, "warning: session ambiguity resolution failed (fixed 0 of 0); the last solution is used as is\n", "2"},
+		{200, "session ambiguity resolution: fixed ", "1"},
+	} {
+		dir := write(t, map[string]string{"rover.obs": dual(x.n, 3), "base.obs": dual(x.n, 1), "a.nav": navFile(0)})
+		c := options()
+		c.Mode, c.NumFreq, c.Iono, c.AR.Session = config.Static, 2, config.IonoFree, true
+		c.Antenna[1] = config.Antenna{PosType: config.PosXYZ, Pos: [3]float64(site.ECEF())}
+		msg, err := run(t, dir, &Job{Config: c}, "rover.obs", "base.obs", "a.nav")
+		if err != nil || !strings.HasPrefix(msg, x.want) {
+			t.Errorf("%v\n%s", err, msg)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, "out", "a.pos"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var status []string
+		for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+			if l[0] != '%' {
+				status = append(status, strings.Fields(l)[5])
+			}
+		}
+		if len(status) != x.n || status[x.n-2] != "2" || status[x.n-1] != x.last {
+			t.Errorf("%d エポック: 解 %d 件、種類 %v", x.n, len(status), status)
+		}
 	}
 }

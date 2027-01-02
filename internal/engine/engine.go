@@ -3,10 +3,12 @@
 package engine
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/arcs"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/ppp"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/rtk"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
@@ -71,6 +73,9 @@ type Session struct {
 
 // NewSession は測位処理を始める。cfg と ref は、使っている間に変えてはならない。
 func NewSession(cfg *config.Config, ref *Reference) (*Session, error) {
+	if err := checkSession(cfg); err != nil {
+		return nil, err
+	}
 	s := &Session{cfg: cfg, ref: ref, single: spp.New(cfg, ref.Tables.Tables)}
 	switch {
 	case cfg.Mode == config.Single:
@@ -88,6 +93,32 @@ func NewSession(cfg *config.Config, ref *Reference) (*Session, error) {
 			Rover: rtk.Station{Pos: ref.RoverPos, Receiver: t.Receiver, Delta: t.Delta, Ocean: t.Ocean}})
 	}
 	return s, nil
+}
+
+// checkSession は、区間全体の整数を決められない設定を調べる。
+func checkSession(cfg *config.Config) error {
+	switch {
+	case !cfg.AR.Session:
+		return nil
+	case cfg.Mode != config.Static && cfg.Mode != config.PPPStatic:
+		return errors.New("pos2-arsession=on needs pos1-posmode to be static or ppp-static")
+	case cfg.Iono != config.IonoFree:
+		return errors.New("pos2-arsession=on needs pos1-ionoopt=dual-freq (ionosphere-free combination)")
+	case cfg.AR.Mode != config.ARContinuous && cfg.AR.Mode != config.ARFixHold:
+		return errors.New("pos2-arsession=on needs pos2-armode to be continuous or fix-and-hold")
+	case cfg.Direction == config.Combined:
+		return errors.New("pos2-arsession=on cannot be used with pos1-soltype=combined; use forward or backward")
+	}
+	return nil
+}
+
+// ResolveSession は、pos2-arsession=on のとき、これまでの全エポックの整数を1組に決めて、sol の位置を
+// 解き直す。決まらなければ、sol を変えずに false を返す。
+func (s *Session) ResolveSession(sol *solution.Solution) (arcs.Result, bool) {
+	if s.rtk != nil {
+		return s.rtk.ResolveSession(sol)
+	}
+	return s.ppp.ResolveSession(sol)
 }
 
 // PPP は、PPP の計算を返す。PPP のモードでなければ nil。

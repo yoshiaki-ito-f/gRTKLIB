@@ -59,6 +59,7 @@ str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待
 | `internal/engine/ppp` | PPP |
 | `internal/engine/pppar` | PPP のアンビギュイティの決定(PPP-AR) |
 | `internal/engine/rtk` | 相対測位 |
+| `internal/engine/arcs` | スタティックの区間全体の整数の決定 |
 | `internal/lambda` | LAMBDA 法による整数の探索 |
 | `internal/decode/rinex` | RINEX 2、3、4 の観測、航法、時計の解読 |
 | `internal/decode/rtcm3` | RTCM3 の観測、放送暦、観測点、SSR の解読 |
@@ -67,7 +68,7 @@ str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待
 | `internal/decode/column` | 桁の決まった書式の数値と時刻の読み取り |
 | `internal/decode/bits` | ビット単位の読み書きと検査符号 |
 | `internal/encode/rtcm3` | RTCM3 の観測、放送暦、観測点の符号化 |
-| `internal/config` | 設定244件(MALIB の242件と、加えた2件)の読み書き |
+| `internal/config` | 設定245件(MALIB の242件と、加えた3件)の読み書き |
 | `internal/kf` | カルマンフィルタ。使っている状態だけを詰めて持つ |
 | `internal/solution` | 測位解と、位置、NMEA、統計の出力 |
 | `internal/postproc` | 後処理。入力の確認、エポックごとの処理、解の書き出し |
@@ -240,6 +241,9 @@ RTCM3 の多くのメッセージには週が書かれていないので、フ�
 - **`pos1-tropmapf`(`nmf` か `gmf`、既定は `nmf`):** 対流圏の写像関数を選びます。`nmf` は MALIB と同じ Niell、`gmf` は全球写像関数です。使うのは、相対測位と、対流圏遅延を推定する PPP(`pos1-tropopt` が `est-ztd` か `est-ztdgrad`)です。相対測位では、`pos1-tropopt` によらず乾燥分に、推定するときは湿潤分にも使います。単独測位の結果は変わりません。`gmf` で得た成果を発表するときは、IERS Conventions のソフトウェアを使ったことを明記してください(使用条件の4項)。
 - **電離層フリー結合の PPP-AR:** `pos1-ionoopt=dual-freq` でも整数を決めます。MALIB は `est-stec` でしか決めず、`dual-freq` では `pos2-armode` によらず実数の解になります。2周波の位相と擬似距離からワイドレーンを、続いて電離層フリー結合のナローレーンを決めます。GPS、Galileo、QZSS、BeiDou のうち `pos2-arsys` で選んだ系について、2つの周波数が同じ衛星の間で差をとります。衛星の位相バイアスの補正が要ります。整数の検定には `pos2-carthres1`(比)と `pos2-carthres2`(位置の標準偏差、m)を、衛星を外して決め直す回数の上限には `pos2-armaxiter` を使い、`pos2-car` によらず同じ方法で決めます。MALIB と同じ実数の解にするには、`pos2-armode=off` を指定してください。設定例は [conf/rnx2rtkp_ppp-ar_ionofree.conf](conf/rnx2rtkp_ppp-ar_ionofree.conf) です。
 - **`pos2-arpartial`(`off` か `on`、既定は `off`):** 相対測位で、全衛星の整数が比の検定に通らないとき、仰角の低い衛星から1機ずつ外して、残りの衛星の整数を決めます。二重差が8個を下回ったら、実数の解にします。外した衛星の位相バイアスは実数のままです。
+- **`pos2-arsession`(`off` か `on`、既定は `off`):** 後処理の `static` と `ppp-static` で、全エポックを処理した後に、区間全体の整数を1組に決めて座標を解き直します。途中で沈んだ衛星や、サイクルスリップで切れた区間の位相バイアスも使います。出力の最後の解(`out-solstatic=single` なら、書き出す1つの解)を、解き直した解で置き換え、決めた整数の数を標準エラー出力に表示します。整数が4個以上決まらなければ、警告して元の解を出力します。
+  - `pos1-ionoopt=dual-freq` と、`pos2-armode` の `continuous` か `fix-and-hold` が要ります。相対測位では、エポックごとの解は実数のままです。前後の結合(`pos1-soltype=combined`)とリアルタイム処理では使えません。
+  - 効果が大きいのは、100 km を超える基線の相対測位です。精密暦か SSR の軌道を使ってください。放送暦では、軌道の誤差のために整数が決まりにくくなります。数 km の基線には、`pos1-ionoopt=brdc` と `pos2-armode=fix-and-hold` が向いています。
 - **国土地理院のアンテナ位相特性(`GSI_PCV.TXT`):** 受信アンテナのファイルとして読めます。相対位相特性なので、基線の両端のアンテナをこのファイルから取る相対測位で使ってください。絶対位相特性の衛星アンテナを使う PPP には使えません。
 
 ## 計算の再現性

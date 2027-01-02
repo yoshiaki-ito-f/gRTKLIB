@@ -369,3 +369,48 @@ func TestStable(t *testing.T) {
 		t.Errorf("分散 %g", v)
 	}
 }
+
+// TestRename は、番号を変えても、値と共分散が変わらないことを確かめる。
+func TestRename(t *testing.T) {
+	for _, x := range [][2]Key{{2, 9}, {7, 0}, {4, 5}, {7, 8}} {
+		s := NewState(10)
+		keys := []Key{1, 2, 4, 7}
+		for i, k := range keys {
+			s.Init(k, float64(i+1), 1)
+			for _, j := range keys[:i+1] {
+				s.AddCov(k, j, float64(10*k+j))
+				s.AddCov(j, k, float64(10*j+k))
+			}
+		}
+		old := NewState(10)
+		old.CopyFrom(s)
+		s.Rename(x[0], x[1])
+		name := func(k Key) Key {
+			if k == x[0] {
+				return x[1]
+			}
+			return k
+		}
+		if s.Has(x[0]) || s.Len() != len(keys) {
+			t.Errorf("%v: 番号 %v", x, s.Keys())
+		}
+		for _, a := range keys {
+			if s.X(name(a)) != old.X(a) {
+				t.Errorf("%v: %d の値 %g", x, a, s.X(name(a)))
+			}
+			for _, b := range keys {
+				if s.Cov(name(a), name(b)) != old.Cov(a, b) {
+					t.Errorf("%v: %d と %d の共分散 %g、正解は %g", x, a, b, s.Cov(name(a), name(b)), old.Cov(a, b))
+				}
+			}
+		}
+		last := NewState(10)
+		last.CopyFrom(s)
+		s.Rename(3, 6) // 未登録
+		a, b := s.Keys()[0], s.Keys()[3]
+		s.Rename(a, b) // 使っている番号
+		if s.X(a) != last.X(a) || s.X(b) != last.X(b) || s.Len() != last.Len() || s.Has(6) {
+			t.Errorf("%v: 変えられない番号で、状態が変わりました", x)
+		}
+	}
+}
