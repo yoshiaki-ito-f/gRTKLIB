@@ -205,7 +205,7 @@ func (s *Solver) predictBias(f int) {
 			}
 		}
 		if instant || expired {
-			x.Drop(k)
+			s.end(i, f)
 		}
 	}
 	bias := make([]float64, len(s.pairs))
@@ -219,7 +219,7 @@ func (s *Solver) predictBias(f int) {
 			slip |= p.track.signal[1].Slip
 		}
 		if slip&gnss.LLISlip != 0 && !instant {
-			x.Drop(k)
+			s.end(p.sat, f)
 			p.track.signal[f].Lock = -ar.MinLock
 		}
 		if bias[i] = s.phaseMinusCode(p, f); bias[i] != 0 && x.X(k) != 0 {
@@ -228,6 +228,9 @@ func (s *Solver) predictBias(f int) {
 		}
 	}
 	if n > 0 { // 受信機時計の飛びなど、全衛星に共通の変化を吸収する
+		if s.arcs != nil {
+			s.arcs.Shift(x, offset/float64(n))
+		}
 		for i := gnss.Sat(1); i <= gnss.MaxSat; i++ {
 			if k := keyBias(i, f); x.X(k) != 0 {
 				x.Set(k, x.X(k)+offset/float64(n))

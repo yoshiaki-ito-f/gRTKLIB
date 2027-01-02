@@ -61,6 +61,9 @@ func (s *Solver) resolvable() (list []integer) {
 func (s *Solver) resolve(sol *solution.Solution) int {
 	sol.Ratio = 0
 	ar := &s.cfg.AR
+	if s.arcs != nil { // 最後にまとめて決める
+		return 0
+	}
 	if !s.amb || ar.Mode == config.AROff || ar.Ratio < 1 {
 		return 0
 	}

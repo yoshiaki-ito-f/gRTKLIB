@@ -163,7 +163,7 @@ func (s *Solver) predictBias(x *kf.State, pos coord.Geodetic, reset bool) {
 	for f := range s.nsig {
 		for i := gnss.Sat(1); i <= gnss.MaxSat; i++ {
 			if drop || s.tracks[i].signal[f].Outage > s.cfg.AR.MaxOut {
-				x.Drop(keyBias(i, f))
+				s.end(x, i, f)
 			}
 		}
 		offset, n := 0.0, 0
@@ -194,6 +194,9 @@ func (s *Solver) predictBias(x *kf.State, pos coord.Geodetic, reset bool) {
 			}
 		}
 		if n >= 2 && math.Abs(offset/float64(n)) > maxPhaseJump*coord.C {
+			if s.arcs != nil {
+				s.arcs.Shift(x, offset/float64(n))
+			}
 			for i := gnss.Sat(1); i <= gnss.MaxSat; i++ {
 				if k := keyBias(i, f); x.X(k) != 0 {
 					x.Set(k, x.X(k)+offset/float64(n))
@@ -205,6 +208,7 @@ func (s *Solver) predictBias(x *kf.State, pos coord.Geodetic, reset bool) {
 			k := keyBias(o.Sat, f)
 			x.AddVar(k, s.noise(s.cfg.Noise.PrnBias))
 			if bias[i] != 0 && (x.X(k) == 0 || renew[i] || reset) {
+				s.end(x, o.Sat, f)
 				x.Init(k, bias[i], biasVar)
 				clear(o.track.holding[:])
 			}

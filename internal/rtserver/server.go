@@ -171,6 +171,9 @@ func Start(o Options) (*Server, error) {
 // check は、ファイルや通信に触れずに分かる問題を調べる。
 func (s *Server) check(r *auxdata.Report) error {
 	c := s.cfg
+	if c.AR.Session {
+		r.Errorf("pos2-arsession=on cannot be used in real time")
+	}
 	if err := c.Check(config.Rtkrcv); err != nil {
 		for line := range strings.Lines(err.Error()) {
 			r.Errorf("%s", strings.TrimSpace(line))

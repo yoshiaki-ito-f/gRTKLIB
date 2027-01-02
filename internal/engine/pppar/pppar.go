@@ -34,10 +34,6 @@ const (
 	b2aStd        = 0.10
 	extraWideStd  = 0.10 // GPS と BeiDou の超ワイドレーン
 	galE6Std      = 0.10
-
-	// 電離層フリー結合
-	maxMeanStd      = 0.30 // 平均したワイドレーンの、衛星間の差の標準偏差の上限(cycle)
-	maxMeanFraction = 0.25 // その、整数との差の上限(cycle)
 )
 
 // 組の数が少ないときに、比のしきい値に掛ける係数。添字は、組の数から minAmbiguities を引いたもの。

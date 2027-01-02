@@ -168,6 +168,33 @@ func (s *State) Drop(k Key) {
 	}
 }
 
+// Rename は、状態 from の番号を、未登録の番号 to に変える。値と共分散は変わらない。
+func (s *State) Rename(from, to Key) {
+	r := int(s.pos[from])
+	if r < 0 || s.pos[to] >= 0 {
+		return
+	}
+	n := len(s.keys)
+	x := s.x[r]
+	row, col := make([]float64, n), slices.Clone(s.p[r*s.ld:][:n])
+	for j := range row {
+		row[j] = s.p[r+j*s.ld]
+	}
+	row, col = slices.Delete(row, r, r+1), slices.Delete(col, r, r+1)
+	v := s.p[r+r*s.ld]
+	s.Drop(from)
+	t := s.insert(to)
+	s.x[t] = x
+	for i, c, k := 0, 0, n; i < k; i++ {
+		if i == t {
+			s.p[t+t*s.ld] = v
+			continue
+		}
+		s.p[t+i*s.ld], s.p[i+t*s.ld] = row[c], col[c]
+		c++
+	}
+}
+
 // insert は k を昇順の位置に登録し、行番号を返す。新しい行と列は 0 になる。
 func (s *State) insert(k Key) int {
 	r, _ := slices.BinarySearch(s.keys, k)

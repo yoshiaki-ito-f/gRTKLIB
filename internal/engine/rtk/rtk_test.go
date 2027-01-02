@@ -328,6 +328,41 @@ func TestTropMap(t *testing.T) {
 	}
 }
 
+// TestSession は、途中で位相が切れた衛星も含めて、区間全体の整数を決めることを確かめる。
+func TestSession(t *testing.T) {
+	c := settings()
+	c.Mode, c.Iono, c.Trop, c.AR.Session = config.Static, config.IonoFree, config.TropSaastamoinen, true
+	r := newRunner(t, c)
+	r.run(0, 30, 1)
+	sat := highest(r)
+	r = newRunner(t, c)
+	r.edit = func(sec float64, rover, _ []gnss.Observation) {
+		for i := range rover {
+			if rover[i].Sat == sat && sec >= 900 {
+				rover[i].Signal[0].Phase += 9
+				if sec == 900 {
+					rover[i].Signal[0].LLI = gnss.LLISlip
+				}
+			}
+		}
+	}
+	r.run(0, 30, 200)
+	if r.sol.Status != solution.Float {
+		t.Errorf("エポックごとの解の種類 %v", r.sol.Status)
+	}
+	n := 0
+	for i := range gnss.MaxSat {
+		if r.rtk.state.X(keyBias(gnss.Sat(i+1), 0)) != 0 {
+			n++
+		}
+	}
+	res, ok := r.rtk.ResolveSession(&r.sol)
+	if !ok || res.Fixed != res.Total || res.Total <= n-2 { // 2系統なので、いま見えている衛星だけなら n-2
+		t.Errorf("%+v %v、見えている衛星 %d 機", res, ok, n)
+	}
+	r.check(solution.Fix, 2e-3)
+}
+
 // TestPartial は、整数に合わない衛星があるとき、pos2-arpartial で残りの衛星の整数を決めることを確かめる。
 func TestPartial(t *testing.T) {
 	for _, partial := range []bool{false, true} {

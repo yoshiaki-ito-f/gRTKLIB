@@ -1,8 +1,7 @@
 package pppar
 
 import (
-	"math"
-
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/arcs"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/kf"
 )
@@ -52,12 +51,11 @@ func (r *Resolver) ionoFree(sats []Satellite, s *kf.State, pos kf.Key) (res Resu
 	for _, p := range all {
 		o, ref := &sats[p.sat], &sats[p.ref]
 		w := o.Wide - ref.Wide
-		nw := math.Floor(w + 0.5)
-		if math.Hypot(o.WideStd, ref.WideStd) > maxMeanStd || math.Abs(w-nw) > maxMeanFraction {
+		nw, ok := arcs.Wide(w, o.WideStd, ref.WideStd)
+		if !ok {
 			continue
 		}
-		l1, l2 := o.Lambda[0], o.Lambda[1]
-		p.offset = -float64(l1*l1) / (float64(l2*l2) - float64(l1*l1)) * l2 * nw / narrowLane(l1, l2)
+		_, p.offset = arcs.NarrowLane(o.Lambda[0], o.Lambda[1], nw)
 		o.Fix[1], ref.Fix[1] = 1, 1
 		pairs = append(pairs, p)
 	}
@@ -66,7 +64,7 @@ func (r *Resolver) ionoFree(sats []Satellite, s *kf.State, pos kf.Key) (res Resu
 	}
 	for i := range sats {
 		if o := &sats[i]; o.Lambda[0] > 0 && o.Lambda[1] > 0 {
-			o.Lambda[0] = narrowLane(o.Lambda[0], o.Lambda[1])
+			o.Lambda[0], _ = arcs.NarrowLane(o.Lambda[0], o.Lambda[1], 0)
 		}
 	}
 	var list []ambiguity
@@ -82,5 +80,3 @@ func (r *Resolver) ionoFree(sats []Satellite, s *kf.State, pos kf.Key) (res Resu
 	res.Level = Full
 	return res
 }
-
-func narrowLane(l1, l2 float64) float64 { return l1 * l2 / (l1 + l2) }

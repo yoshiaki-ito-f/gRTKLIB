@@ -194,6 +194,7 @@ func TestStartErrors(t *testing.T) {
 		{"アンテナのファイルなし", in + "file-satantfile=" + dir + "/none.atx\n", "satellite antenna file not found"},
 		{"通信", "inpstr1-type=tcpcli\ninpstr1-path=127.0.0.1:1\n", "-virtual"},
 		{"命令のファイルなし", in + "file-cmdfile1=" + dir + "/none.cmd\n", "receiver command file"},
+		{"区間全体の整数", in + "pos1-posmode=ppp-static\npos1-ionoopt=dual-freq\npos1-frequency=l1+2\npos2-arsession=on\n", "cannot be used in real time"},
 		{"アンテナの型", in + "pos1-posmode=ppp-kine\npos1-ionoopt=dual-freq\npos1-frequency=l1+2\nant1-anttype=*\n", "ant1-anttype"},
 	} {
 		out := dir + "/out.pos"

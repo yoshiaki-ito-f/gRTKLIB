@@ -8,6 +8,7 @@ import (
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/arcs"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/ephem"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
@@ -89,6 +90,7 @@ type track struct {
 	used   bool       // 単独測位に使った
 	azel   coord.AzEl // 単独測位の位置から見た方向
 	signal [maxFreq]signalTrack
+	arc    arcs.Arc // いまの弧。区間全体の整数を決めるときだけ使う
 }
 
 // observation は、1つの局の1機の衛星の観測と、計算の途中の値。
@@ -140,6 +142,7 @@ type Solver struct {
 	tt     float64       // 前回からの時間(s)
 	age    float64       // 基準局の観測との時刻の差(s)
 	time   gtime.Time    // 解の時刻
+	arcs   *arcs.Store   // 区間全体の整数を決めないなら nil
 	nfix   int           // 続けて整数が決まった回数
 }
 
@@ -157,8 +160,13 @@ func New(cfg *config.Config, tab *Tables) *Solver {
 	if cfg.Iono == config.IonoFree {
 		s.nsig = 1
 	}
+	size := numKeys
+	if cfg.AR.Session {
+		size += arcs.MaxStored
+		s.arcs = arcs.NewStore(kf.Key(numKeys))
+	}
 	for _, p := range []**kf.State{&s.state, &s.fixed, &s.work, &s.prev} {
-		*p = kf.NewState(numKeys)
+		*p = kf.NewState(size)
 	}
 	return s
 }
@@ -388,6 +396,7 @@ func (s *Solver) estimate(sol *solution.Solution) error {
 				g.Outage = 0
 				if f == 0 {
 					ns++
+					s.extend(&s.pairs[i])
 				}
 			}
 		}
