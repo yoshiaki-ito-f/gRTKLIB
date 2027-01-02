@@ -87,10 +87,12 @@ type signalTrack struct {
 
 // track は、1つの衛星の、エポックをまたいで持つ値。
 type track struct {
-	used   bool       // 単独測位に使った
-	azel   coord.AzEl // 単独測位の位置から見た方向
-	signal [maxFreq]signalTrack
-	arc    arcs.Arc // いまの弧。区間全体の整数を決めるときだけ使う
+	used      bool       // 単独測位に使った
+	azel      coord.AzEl // 単独測位の位置から見た方向
+	signal    [maxFreq]signalTrack
+	reflected bool     // 反射波とみなして使わない
+	score     float64  // ならした判定(0〜1)
+	arc       arcs.Arc // いまの弧。区間全体の整数を決めるときだけ使う
 }
 
 // observation は、1つの局の1機の衛星の観測と、計算の途中の値。
@@ -369,6 +371,9 @@ func (s *Solver) estimate(sol *solution.Solution) error {
 	posterior := 0.0 // 位置の分散の平均(m²)
 	for i := range n {
 		s.undifference(rover, position(s.work), s.obs[rover])
+		if i == 0 && s.cfg.NLOS {
+			s.findReflected()
+		}
 		if s.difference(s.work, posterior); s.dd.obs.Len() == 0 {
 			return errFew
 		}
