@@ -88,7 +88,7 @@ func encode(t *testing.T, e *Encoder, r *record) (b []byte) {
 				}
 				c := gnss.ParseCode(s[0])
 				if c == 0 && s[0] != "" {
-					t.Fatalf("知らない信号 %s", s[0])
+					t.Fatalf("unknown signal %s", s[0])
 				}
 				obs[i].Signal[j] = gnss.Signal{Code: c, LLI: gnss.LLI(number(t, s[1])), SNR: uint16(number(t, s[2])*1000 + 0.5),
 					Phase: number(t, s[3]), Range: number(t, s[4]), Doppler: float32(number(t, s[5]))}
@@ -131,7 +131,7 @@ func encode(t *testing.T, e *Encoder, r *record) (b []byte) {
 			b = e.AppendSchedule(b, at(in.Time), list)
 		}
 	default:
-		t.Fatalf("知らない種類 %s", in.Kind)
+		t.Fatalf("unknown record kind %s", in.Kind)
 	}
 	return b
 }
@@ -140,7 +140,7 @@ func encode(t *testing.T, e *Encoder, r *record) (b []byte) {
 // 追尾時間を書く。
 func normalize(t *testing.T, b []byte) string {
 	if n := len(b) - 3; bits.CRC24Q(b) != 0 || n != int(b[1]&3)<<8|int(b[2])+3 {
-		t.Fatalf("壊れたメッセージ %x", b)
+		t.Fatalf("corrupted message %x", b)
 	}
 	r := bits.Reader{Buf: b, Pos: 24}
 	msg := r.Int(12)
@@ -248,7 +248,7 @@ func TestGolden(t *testing.T) {
 	dir := os.Getenv("RTKLIB_EX_GOLDEN")
 	files, _ := filepath.Glob(filepath.Join(dir, "rtcm3-*.jsonl"))
 	if dir == "" || len(files) == 0 {
-		t.Skip("RTKLIB EX の正解データがありません(RTKLIB_EX_GOLDEN で場所を指定できます)")
+		t.Skip("no RTKLIB EX golden data (set RTKLIB_EX_GOLDEN to its directory)")
 	}
 	for _, name := range files {
 		t.Run(filepath.Base(name), func(t *testing.T) {
@@ -271,7 +271,7 @@ func TestGolden(t *testing.T) {
 				moved.update(&r)
 				for _, want := range r.Out {
 					if len(b) < 6 {
-						t.Fatalf("%d 行目: メッセージが足りません", line)
+						t.Fatalf("line %d: too few messages", line)
 					}
 					n := int(b[1]&3)<<8 | int(b[2]) + 6
 					num := int(b[3])<<4 | int(b[4])>>4 // メッセージの番号
@@ -288,19 +288,19 @@ func TestGolden(t *testing.T) {
 					}
 					if want = normalize(t, raw); got != want {
 						if bad[num] == 0 {
-							t.Errorf("%d 行目の %d が違います\n%s\n%s", line, num, got, want)
+							t.Errorf("line %d: message %d differs\n got %s\nwant %s", line, num, got, want)
 						}
 						bad[num]++
 					}
 				}
 				if len(b) > 0 {
-					t.Fatalf("%d 行目: メッセージが余ります", line)
+					t.Fatalf("line %d: too many messages", line)
 				}
 			}
 			if err := sc.Err(); err != nil {
 				t.Fatal(err)
 			}
-			t.Logf("%d 件を比べました。違い %v、除いたもの %d 件", count, bad, skipped)
+			t.Logf("compared %d messages: differences %v, skipped %d", count, bad, skipped)
 		})
 	}
 }

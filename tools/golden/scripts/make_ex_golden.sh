@@ -13,4 +13,4 @@ export GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX2,-FMA,-FMA4 LC_ALL=C TZ=UTC
 "$work/rtcm3_encode" binex "$data/malib/TKSC_20260805000000.bnx" 900 > "$out/rtcm3-binex.jsonl"
 wait $!
 cd "$out"; sha256sum *.jsonl > SHA256SUMS
-echo "符号化の正解データ: $(ls *.jsonl | wc -l)種類、$(cat *.jsonl | wc -l)行、$(du -sh . | cut -f1)"
+echo "encoding golden data: $(ls *.jsonl | wc -l) files, $(cat *.jsonl | wc -l) lines, $(du -sh . | cut -f1)"

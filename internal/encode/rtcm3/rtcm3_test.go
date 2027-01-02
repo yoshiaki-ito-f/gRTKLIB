@@ -82,11 +82,11 @@ func TestObservationRoundTrip(t *testing.T) {
 			}
 			b := e.AppendObservations(nil, x.msg, tm, obs, false)
 			if ev := feed(dec, b); !reflect.DeepEqual(ev, []decode.Event{decode.Observation}) {
-				t.Fatalf("%d: 解読の結果 %v", x.msg, ev)
+				t.Fatalf("%d: decoded events %v", x.msg, ev)
 			}
 			got := dec.Observations()
 			if len(got) != len(obs) {
-				t.Fatalf("%d: %d 衛星", x.msg, len(got))
+				t.Fatalf("%d: got %d satellites", x.msg, len(got))
 			}
 			for i := range obs {
 				if got[i].Sat != obs[i].Sat || got[i].Time.Sub(tm) != 0 {
@@ -97,20 +97,20 @@ func TestObservationRoundTrip(t *testing.T) {
 					g := find(&got[i], want.Code)
 					f := frequency(obs[i].Sat.System(), want.Code, 1)
 					if x.has&c != 0 && (math.Abs(g.Range-want.Range) > 0.011) {
-						t.Errorf("%d %v %v: 擬似距離 %f、元は %f", x.msg, obs[i].Sat, want.Code, g.Range, want.Range)
+						t.Errorf("%d %v %v: range %f, want %f", x.msg, obs[i].Sat, want.Code, g.Range, want.Range)
 					}
 					// 位相は、整数波長だけずれてよい
 					if dl := math.Remainder(g.Phase-want.Phase, 1) * coord.C / f; x.has&p != 0 && (math.Abs(dl) > 0.0006 || g.Phase == 0) {
-						t.Errorf("%d %v %v: 位相の差 %f m", x.msg, obs[i].Sat, want.Code, dl)
+						t.Errorf("%d %v %v: phase differs by %f m", x.msg, obs[i].Sat, want.Code, dl)
 					}
 					if x.has&s != 0 && math.Abs(g.SNRdB()-want.SNRdB()) > 0.5 {
-						t.Errorf("%d %v %v: 信号強度 %f", x.msg, obs[i].Sat, want.Code, g.SNRdB())
+						t.Errorf("%d %v %v: signal strength %f", x.msg, obs[i].Sat, want.Code, g.SNRdB())
 					}
 					if x.has&d != 0 && math.Abs(float64(g.Doppler-want.Doppler)) > 0.01 {
-						t.Errorf("%d %v %v: ドップラー %f、元は %f", x.msg, obs[i].Sat, want.Code, g.Doppler, want.Doppler)
+						t.Errorf("%d %v %v: Doppler %f, want %f", x.msg, obs[i].Sat, want.Code, g.Doppler, want.Doppler)
 					}
 					if k > 0 && x.has&p != 0 && g.LLI&gnss.LLISlip != 0 {
-						t.Errorf("%d %v %v: 続いている位相が途切れた", x.msg, obs[i].Sat, want.Code)
+						t.Errorf("%d %v %v: unexpected slip in continuous phase", x.msg, obs[i].Sat, want.Code)
 					}
 				}
 			}
@@ -134,23 +134,23 @@ func TestMSMSplit(t *testing.T) {
 				size := int(b[1]&3)<<8 | int(b[2]) + 6
 				r := bits.Reader{Buf: b, Pos: 24 + 54}
 				if last := size == len(b); r.Int(1) != flag(!last) {
-					t.Errorf("MSM%d %d 衛星: %d 個目の続きの印が違う", form, n, count+1)
+					t.Errorf("MSM%d with %d satellites: wrong multiple message bit in part %d", form, n, count+1)
 				}
 				b = b[size:]
 				count++
 			}
 			if want := max(1, (n+15)/16); count != want {
-				t.Errorf("MSM%d %d 衛星: %d 個に分けた。正しくは %d", form, n, count, want)
+				t.Errorf("MSM%d with %d satellites: split into %d, want %d", form, n, count, want)
 			}
 			if n == 0 || form < 4 {
 				continue
 			}
 			if got := dec.Observations(); ev[len(ev)-1] != decode.Observation || len(got) != n {
-				t.Fatalf("MSM%d: %d 衛星", form, len(got))
+				t.Fatalf("MSM%d: got %d satellites", form, len(got))
 			}
 			for _, o := range dec.Observations() {
 				if s := find(&o, gnss.ParseCode("6C")); s.Range == 0 {
-					t.Errorf("MSM%d %v: 最後の信号が無い", form, o.Sat)
+					t.Errorf("MSM%d %v: last signal is missing", form, o.Sat)
 				}
 			}
 		}
@@ -175,11 +175,11 @@ func TestMissingPhaseAndSlip(t *testing.T) {
 			g := dec.Observations()[0]
 			s1, s2 := find(&g, o.Signal[0].Code), find(&g, o.Signal[1].Code)
 			if (s1.Phase == 0) != (k == 2) || s1.Range == 0 || s2.Phase == 0 {
-				t.Errorf("%d の %d 回目: %+v %+v", msg, k, s1, s2)
+				t.Errorf("%d, epoch %d: %+v %+v", msg, k, s1, s2)
 			}
 			// 位相が無かったあとは、途切れたとみなしてもよい。
 			if k > 0 && k != 2 && k != 3 && (s1.LLI&gnss.LLISlip != 0) != (k == 4) || k > 0 && s2.LLI&gnss.LLISlip != 0 {
-				t.Errorf("%d の %d 回目: 途切れの印 %d %d", msg, k, s1.LLI, s2.LLI)
+				t.Errorf("%d, epoch %d: slip flags %d %d", msg, k, s1.LLI, s2.LLI)
 			}
 		}
 	}
@@ -191,7 +191,7 @@ func TestLegacyPhaseRange(t *testing.T) {
 	for n := -3000.0; n <= 3000; n += 7.3 {
 		v := legacyPhase(2.2e7/lam+n, 2.2e7, lam)
 		if v <= -1<<19 || v >= 1<<19 || math.Abs(math.Remainder(float64(v)*0.0005-n*lam, 1500*lam)) > 0.0003 {
-			t.Errorf("差 %v 波長が %d", n, v)
+			t.Errorf("difference of %v cycles encoded as %d", n, v)
 		}
 	}
 }
@@ -202,12 +202,12 @@ func TestUnknownChannel(t *testing.T) {
 	dec := rtcm.New(decode.Options{Time: start})
 	feed(dec, New(1).AppendObservations(nil, 1012, start, obs, false))
 	if n := len(dec.Observations()); n != 0 {
-		t.Errorf("1012 に %d 衛星", n)
+		t.Errorf("1012 has %d satellites", n)
 	}
 	b := New(1).AppendObservations(nil, 1087, start, obs, false)
 	r := bits.Reader{Buf: b, Pos: 24 + 73 + 64 + 32 + 2 + 8}
 	if v := r.Int(4); v != 15 {
-		t.Errorf("チャンネル %d", v)
+		t.Errorf("channel %d", v)
 	}
 }
 
@@ -232,12 +232,12 @@ func TestEphemerisRoundTrip(t *testing.T) {
 		if x.msg == 63 { // 仮の番号なので、解読しない。1042 と本文が同じ
 			c := New(1).AppendEphemeris(nil, 1042, &e)
 			if len(b) < 10 || string(b[5:len(b)-3]) != string(c[5:len(c)-3]) {
-				t.Error("63 と 1042 の本文が違う")
+				t.Error("bodies of 63 and 1042 differ")
 			}
 			continue
 		}
 		if ev := feed(dec, b); !reflect.DeepEqual(ev, []decode.Event{decode.Ephemeris}) {
-			t.Fatalf("%d: 解読の結果 %v", x.msg, ev)
+			t.Fatalf("%d: decoded events %v", x.msg, ev)
 		}
 		g, _ := dec.Ephemeris()
 		if g.Sat != e.Sat || g.Type != e.Type || g.IODE != e.IODE || g.SVA != e.SVA || g.SVH != 0 || g.Week != e.Week || g.Toe.Sub(toe) != 0 || g.Toc.Sub(toe) != 0 {
@@ -247,14 +247,14 @@ func TestEphemerisRoundTrip(t *testing.T) {
 			{g.DeltaN, e.DeltaN, 1.5e-12}, {g.OMGDot, e.OMGDot, 1.5e-12}, {g.IDot, e.IDot, 3.6e-13}, {g.Crc, e.Crc, 0.07}, {g.Crs, e.Crs, 0.07}, {g.Cuc, e.Cuc, 4e-9},
 			{g.Cus, e.Cus, 4e-9}, {g.Cic, e.Cic, 4e-9}, {g.Cis, e.Cis, 4e-9}, {g.F0, e.F0, 5e-10}, {g.F1, e.F1, 1.2e-13}, {g.TGD[0], e.TGD[0], 5e-10}} {
 			if !near(v[0], v[1], v[2]) {
-				t.Errorf("%d: %g、元は %g", x.msg, v[0], v[1])
+				t.Errorf("%d: %g, want %g", x.msg, v[0], v[1])
 			}
 		}
 	}
 	// Galileo は、F/NAV と I/NAV で番号が違う。ほかの系の番号では送れない。
 	e := navstore.Ephemeris{Sat: parseSat(t, "E01"), Type: 1}
 	if b := New(1).AppendEphemeris(nil, 1046, &e); b != nil || !EphemerisMessage(1045, &e) || EphemerisMessage(1019, &e) {
-		t.Error("番号の対応が違う")
+		t.Error("wrong message number for the ephemeris")
 	}
 }
 
@@ -272,7 +272,7 @@ func TestGLOEphemerisRoundTrip(t *testing.T) {
 	}
 	for i := range 3 {
 		if math.Abs(got.Pos[i]-g.Pos[i]) > 0.25 || math.Abs(got.Vel[i]-g.Vel[i]) > 0.0005 || math.Abs(got.Acc[i]-g.Acc[i]) > 5e-7 {
-			t.Errorf("%d 番目の成分 %v %v %v", i, got.Pos[i], got.Vel[i], got.Acc[i])
+			t.Errorf("component %d: %v %v %v", i, got.Pos[i], got.Vel[i], got.Acc[i])
 		}
 	}
 }
@@ -291,7 +291,7 @@ func TestStationRoundTrip(t *testing.T) {
 	g := dec.Station()
 	for i := range 3 {
 		if math.Abs(g.Pos[i]-s.Pos[i]) > 0.0000501 {
-			t.Errorf("位置 %.5f、元は %.5f", g.Pos[i], s.Pos[i])
+			t.Errorf("position %.5f, want %.5f", g.Pos[i], s.Pos[i])
 		}
 	}
 	if g.Antenna != s.Antenna || g.AntennaSerial != s.AntennaSerial || g.Receiver != s.Receiver || g.ReceiverVersion != s.ReceiverVersion ||
@@ -299,12 +299,12 @@ func TestStationRoundTrip(t *testing.T) {
 		t.Errorf("%+v", g)
 	}
 	if b := g.GLOBias; math.Abs(b[0]-1.2) > 0.01 || math.Abs(b[1]+3.4) > 0.01 || b[3] != 0 { // 範囲を超える値は、値なし
-		t.Errorf("GLONASS のずれ %v", b)
+		t.Errorf("GLONASS bias %v", b)
 	}
 	// 長い名前は31文字までにする。
 	s.Antenna = strings.Repeat("A", 40)
 	if b := e.AppendStation(nil, 1007, &s); b[3+3] != 31 {
-		t.Errorf("長さ %d", b[6])
+		t.Errorf("length %d", b[6])
 	}
 }
 
@@ -314,7 +314,7 @@ func TestSchedule(t *testing.T) {
 	want := []int{1013, 0, 61256, 86382, 2, 18, 1077, 1, 10, 1019, 1, 5} // UTC は GPS 時刻より18秒遅れる
 	for i, n := range []int{12, 12, 16, 17, 5, 8, 12, 1, 16, 12, 1, 16} {
 		if v := r.Int(n); v != want[i] {
-			t.Errorf("%d 番目の値が %d、正しくは %d", i, v, want[i])
+			t.Errorf("field %d: %d, want %d", i, v, want[i])
 		}
 	}
 }
@@ -323,10 +323,10 @@ func TestKindOf(t *testing.T) {
 	for msg, want := range map[int]Kind{1000: Unsupported, 1004: Observation, 1019: Ephemeris, 1005: Station, 1070: Unsupported, 1071: Observation, 1078: Unsupported,
 		1137: Observation, 1141: Unsupported, 1057: Unsupported} {
 		if k := KindOf(msg); k != want {
-			t.Errorf("%d は %d、正しくは %d", msg, k, want)
+			t.Errorf("kind of %d: %d, want %d", msg, k, want)
 		}
 	}
 	if b := New(1).AppendObservations(nil, 1005, start, nil, false); b != nil {
-		t.Error("観測でない番号で作った")
+		t.Error("encoded a message that is not an observation")
 	}
 }
