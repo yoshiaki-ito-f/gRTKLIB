@@ -48,6 +48,8 @@ const (
 	maxSolutions = 256
 	// stopTimeout は、終わりの命令を送る時間の上限。
 	stopTimeout = 5 * time.Second
+	// maxBehind は、前の時刻の観測がこの数だけ続いたら、時刻が戻ったとみなす。
+	maxBehind = 10
 )
 
 // Keep は、停止して始め直しても引き継ぐもの。
@@ -117,6 +119,7 @@ type Server struct {
 	cost       time.Duration
 	epochs     int
 	skipped    int
+	behind     int    // 前の時刻の観測が続いた数
 	reason     string // 知らせてある、解が無い理由
 	biasPaths  string // 読んであるバイアスのファイル
 	tagged     bool   // 記録したときの時刻が分かる入力がある
@@ -571,10 +574,20 @@ func (s *Server) epoch() {
 	if s.last != nil {
 		before = s.last.Solution.Time
 	}
-	if t.Sub(before) < s.cfg.Interval/2 { // 同じか前の時刻の観測が、また届いた
+	if dt := t.Sub(before); dt < s.cfg.Interval/2 { // 同じか前の時刻の観測が、また届いた
 		s.skipped++
-		return
+		if dt > -1 {
+			return
+		}
+		// 受信機が誤った先の時刻を一度出しても、止まったままにならないようにする。
+		if s.behind++; s.behind < maxBehind {
+			return
+		}
+		s.logf(Warning, "観測の時刻が %v から %v に戻ったので、測位を始めからやり直します", before, t)
+		s.restartSession()
+		before = gtime.Time{}
 	}
+	s.behind = 0
 	r := &auxdata.Report{W: logWriter{s}}
 	s.loadBiases(r, t)
 	s.epochs++
@@ -709,6 +722,7 @@ func (s *Server) Stop() error {
 					if err := st.SendCommand(ctx, c); err != nil && s.ctx.Err() == nil {
 						fmt.Fprintf(s.opt.Message, "warning: input%d に終わりの命令を送れません: %v\n", i+1, err)
 					}
+					s.sleep(200 * time.Millisecond) // 送り終わるまで、接続を閉じない
 				})
 			}
 		}

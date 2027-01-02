@@ -401,6 +401,24 @@ func TestPanic(t *testing.T) {
 	}
 }
 
+// 先の時刻の観測が1度届いても、正しい時刻の観測が続けば、測位に戻る。
+func TestTimeJump(t *testing.T) {
+	dir := t.TempDir()
+	recordFile(t, dir+"/a", roverPos, first, 3, 0.1)
+	s, _ := start(t, Options{Config: testConfig(t, "inpstr1-path="+dir+"/a::T\n"), Virtual: true})
+	finish(t, s)
+	in := &input{index: 0, format: config.InputBINEX, opt: decode.Options{Clock: s.clock}}
+	in.dec = newDecoder(in.format, in.opt)
+	s.receive(in, signal(roverPos, first.Add(3600)))
+	before := s.epochs
+	for i := range maxBehind + 5 {
+		s.receive(in, signal(roverPos, first.Add(float64(10+i))))
+	}
+	if s.epochs != before+6 || s.last.Solution.Status != solution.Single {
+		t.Errorf("%d エポック、%+v", s.epochs-before, s.last.Solution)
+	}
+}
+
 func TestStationPos(t *testing.T) {
 	g := coord.Geodetic{Lat: 0, Lon: 0, H: 0}
 	sta := &gnss.Station{Pos: g.ECEF(), Delta: [3]float64{1, 2, 3}, Height: 9}
