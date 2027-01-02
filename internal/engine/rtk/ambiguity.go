@@ -2,6 +2,7 @@ package rtk
 
 import (
 	"math"
+	"slices"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
@@ -14,6 +15,8 @@ import (
 const (
 	maxRatio = 999.9
 	holdVar  = 0.001 // 決めた整数で実数の解を拘束するときの分散(cycle²)
+
+	minPartial = 8 // 一部の衛星だけの整数を決めるときの、二重差の数の下限
 )
 
 // Fix の値。
@@ -74,15 +77,15 @@ func (s *Solver) resolve(sol *solution.Solution) int {
 			qb[i+j*n] = (x.Cov(a.ref, b.ref) - x.Cov(a.sat, b.ref)) - (x.Cov(a.ref, b.sat) - x.Cov(a.sat, b.sat))
 		}
 	}
-	ints, r, err := lambda.Solve(n, 2, y, qb)
-	if err != nil {
-		return 0
-	}
-	if r[0] > 0 {
-		sol.Ratio = float32(math.Min(r[1]/r[0], maxRatio))
-		if r[1]/r[0] < ar.Ratio {
-			return 0
+	ints, ratio, ok := search(y, qb, ar.Ratio)
+	sol.Ratio = float32(ratio)
+	if !ok && ar.Partial {
+		if list, y, qb, ints, ratio = s.partial(list, y, qb); len(list) > 0 {
+			n, ok, sol.Ratio = len(list), true, float32(ratio)
 		}
+	}
+	if !ok {
+		return 0
 	}
 	var w mat.Work
 	if mat.Inverse(qb, n, &w) != nil {
@@ -90,6 +93,76 @@ func (s *Solver) resolve(sol *solution.Solution) int {
 	}
 	s.fix(list, y, ints[:n], qb)
 	return n
+}
+
+// search は、二重差 y(共分散 qb)の整数を求める。比がしきい値に届かなければ、ok を false にする。
+func search(y, qb []float64, threshold float64) (ints []float64, ratio float64, ok bool) {
+	n := len(y)
+	ints, r, err := lambda.Solve(n, 2, y, qb)
+	if err != nil {
+		return nil, 0, false
+	}
+	if r[0] > 0 {
+		return ints[:n], math.Min(r[1]/r[0], maxRatio), !(r[1]/r[0] < threshold)
+	}
+	return ints[:n], 0, true
+}
+
+// partial は、仰角の低い衛星から1機ずつ外して、残りの二重差の整数を探す。決まれば、使った
+// 二重差と、その値、共分散、整数、比を返す。外した衛星は、実数のままの印に戻す。
+func (s *Solver) partial(list []integer, y, qb []float64) ([]integer, []float64, []float64, []float64, float64) {
+	el := map[kf.Key]float64{}
+	for i := range s.pairs {
+		p := &s.pairs[i]
+		for f := range s.nsig {
+			el[keyBias(p.sat, f)] = p.track.azel.El
+		}
+	}
+	var steps []float64
+	for _, a := range list {
+		steps = append(steps, el[a.sat])
+	}
+	slices.Sort(steps)
+	for _, lowest := range slices.Compact(steps) {
+		var use []int
+		for i, a := range list {
+			if el[a.sat] > lowest {
+				use = append(use, i)
+			}
+		}
+		n := len(use)
+		if n < minPartial {
+			break
+		}
+		sub, ys, qs := make([]integer, n), make([]float64, n), make([]float64, n*n)
+		for j, b := range use {
+			sub[j], ys[j] = list[b], y[b]
+			for i, a := range use {
+				qs[i+j*n] = qb[a+b*len(list)]
+			}
+		}
+		if ints, ratio, ok := search(ys, qs, s.cfg.AR.Ratio); ok {
+			s.unmark(sub)
+			return sub, ys, qs, ints, ratio
+		}
+	}
+	return nil, nil, nil, nil, 0
+}
+
+// unmark は、list に無い信号の、整数を決めた印を消す。
+func (s *Solver) unmark(list []integer) {
+	used := map[kf.Key]bool{}
+	for _, a := range list {
+		used[a.ref], used[a.sat] = true, true
+	}
+	for i := range s.pairs {
+		p := &s.pairs[i]
+		for f := range s.nsig {
+			if sig := &p.track.signal[f]; sig.Fix == ambFixed && !used[keyBias(p.sat, f)] {
+				sig.Fix = ambFloat
+			}
+		}
+	}
 }
 
 // fix は、実数の解に、整数 ints を条件として与えた解を s.fixed に作る。qi は二重差の共分散の逆行列。

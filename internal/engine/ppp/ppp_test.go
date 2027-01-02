@@ -180,9 +180,10 @@ func TestTropMap(t *testing.T) {
 
 func TestFix(t *testing.T) {
 	for name, set := range map[string]func(*config.Config){
-		"一括":  func(*config.Config) {},
-		"段階的": func(c *config.Config) { c.AR.Cascade = true },
-		"保持":  func(c *config.Config) { c.AR.Mode = config.ARFixHold },
+		"一括":       func(*config.Config) {},
+		"段階的":      func(c *config.Config) { c.AR.Cascade = true },
+		"保持":       func(c *config.Config) { c.AR.Mode = config.ARFixHold },
+		"電離層フリー結合": func(c *config.Config) { c.Iono = config.IonoFree },
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := settings()
@@ -206,6 +207,42 @@ func TestFix(t *testing.T) {
 				t.Error("保持しない設定で、実数の解を置き換えています")
 			}
 		})
+	}
+}
+
+// TestWideLaneMean は、サイクルスリップで、ワイドレーンの平均を取り直すことを確かめる。
+func TestWideLaneMean(t *testing.T) {
+	c := settings()
+	c.Iono, c.AR.Mode = config.IonoFree, config.ARContinuous
+	r := newReceiver(t, c)
+	r.run(40)
+	var sat gnss.Sat
+	highest := 0.0
+	for i := range r.ppp.obs {
+		if o := &r.ppp.obs[i]; o.azel.El > highest {
+			sat, highest = o.Sat, o.azel.El
+		}
+	}
+	before := r.ppp.tracks[sat].wide
+	slip := func(obs []gnss.Observation) []gnss.Observation {
+		for i := range obs {
+			if obs[i].Sat == sat {
+				obs[i].Signal[0].Phase += 7
+			}
+		}
+		return obs
+	}
+	for range 3 {
+		if err := r.next(slip); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after := r.ppp.tracks[sat].wide
+	if d := after.mean - before.mean; math.Abs(d-7) > 0.01 || after.weight > 3 || before.weight < 20 {
+		t.Errorf("平均 %+v が %+v になりました", before, after)
+	}
+	if r.sol.Status != solution.Fix || r.distance() > 0.01 {
+		t.Errorf("%v、位置の差 %.4f m", r.sol.Status, r.distance())
 	}
 }
 

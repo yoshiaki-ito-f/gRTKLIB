@@ -300,6 +300,40 @@ func TestHalfCycle(t *testing.T) {
 	}
 }
 
+// TestPartial は、整数に合わない衛星があるとき、pos2-arpartial で残りの衛星の整数を決めることを確かめる。
+func TestPartial(t *testing.T) {
+	for _, partial := range []bool{false, true} {
+		c := settings()
+		c.AR.Partial, c.AR.Mode, c.AR.MinFix = partial, config.ARFixHold, 1
+		r := newRunner(t, c)
+		r.run(0, 30, 1)
+		low := gnss.Sat(0)
+		el := math.Inf(1)
+		for i := range r.rtk.pairs {
+			if p := &r.rtk.pairs[i]; p.track.azel.El < el && p.track.azel.El >= c.AR.ElMask {
+				low, el = p.sat, p.track.azel.El
+			}
+		}
+		r = newRunner(t, c)
+		r.edit = func(_ float64, rover, _ []gnss.Observation) {
+			for i := range rover {
+				if rover[i].Sat == low {
+					rover[i].Signal[0].Phase += 0.5
+					rover[i].Signal[1].Phase += 0.5
+				}
+			}
+		}
+		r.run(0, 30, 10)
+		mark := r.rtk.tracks[low].signal[0].Fix
+		if partial && (r.sol.Status != solution.Fix || r.sol.Ratio < 3 || mark != ambFloat) {
+			t.Errorf("種類 %v、比 %.1f、%v の印 %d", r.sol.Status, r.sol.Ratio, low, mark)
+		}
+		if !partial && r.sol.Status != solution.Float {
+			t.Errorf("使わない設定なのに、種類 %v", r.sol.Status)
+		}
+	}
+}
+
 // TestInterpolate は、基準局の観測の補間が、時刻の差による誤差を減らすことを確かめる。
 func TestInterpolate(t *testing.T) {
 	float := func(interp bool, step float64) float64 {

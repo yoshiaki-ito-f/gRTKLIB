@@ -95,3 +95,73 @@ func TestResolveFailure(t *testing.T) {
 		}
 	}
 }
+
+// freeScene は、GPS 7機の電離層フリー結合の位相バイアスを状態に持つ。衛星 i の整数は、第1周波数が
+// 5i+3、第2周波数が 2i+4。odd の衛星は第2周波数が L5。
+func freeScene(position float64, odd map[int]bool) ([]Satellite, *kf.State) {
+	sats, s := scene(position, 0)
+	for i := range sats {
+		o, f1, f2 := &sats[i], gnss.FreqL1, gnss.FreqL2
+		if odd[i] {
+			f2 = gnss.FreqL5
+		}
+		n1, n2 := float64(5*i+3), float64(2*i+4)
+		b := (f1*coord.C*n1 - f2*coord.C*n2) / (f1*f1 - f2*f2)
+		s.Init(o.Bias[0], b+0.031, 0.0001) // 0.031 は、全衛星に共通の受信機の端数(m)
+		o.Lambda[1] = coord.C / f2
+		o.Wide, o.WideStd = n1-n2+0.4+0.05*float64(i%3), 0.1
+	}
+	return sats, s
+}
+
+func TestIonoFree(t *testing.T) {
+	c := settings(false)
+	c.Iono = config.IonoFree
+	bias := func(s *kf.State, a, b int) float64 { // 2機の整数の差の、もとの値との差(m)
+		_, org := freeScene(0.05, nil)
+		sats, _ := scene(1, 0)
+		ka, kb := sats[a].Bias[0], sats[b].Bias[0]
+		return (s.X(ka) - s.X(kb)) - (org.X(ka) - org.X(kb))
+	}
+	sats, s := freeScene(0.05, nil)
+	s.Set(sats[2].Bias[0], s.X(sats[2].Bias[0])+0.01)
+	if r := New(c).Resolve(sats, s, 0); r.Level != Full || r.Ratio < 3 {
+		t.Fatalf("%+v", r)
+	}
+	for i := range sats {
+		if d := bias(s, i, 6); sats[i].Fix != [MaxFreq]uint8{2, 1} || math.Abs(d) > 1e-3 {
+			t.Errorf("%v: 印 %v、差 %g m", sats[i].Sat, sats[i].Fix, d)
+		}
+	}
+
+	// 第2周波数が違う衛星とは組にしない。
+	sats, s = freeScene(0.05, map[int]bool{6: true, 1: true})
+	for _, p := range New(c).ionoFreePairs(sats) {
+		if sats[p.sat].Lambda != sats[p.ref].Lambda {
+			t.Errorf("%v と %v を組にしました", sats[p.sat].Sat, sats[p.ref].Sat)
+		}
+	}
+	if r := New(c).Resolve(sats, s, 0); r.Level != Full {
+		t.Errorf("周波数の混在: %+v", r)
+	}
+
+	for name, edit := range map[string]func([]Satellite){
+		"ワイドレーンの端数": func(l []Satellite) { l[0].Wide += 0.4 },
+		"短い平均":      func(l []Satellite) { l[0].WideStd = 0.35 },
+		"平均なし":      func(l []Satellite) { l[0].WideStd = 0 },
+	} {
+		sats, s = freeScene(0.05, nil)
+		edit(sats)
+		if r := New(c).Resolve(sats, s, 0); r.Level != Full || sats[0].Fix != [MaxFreq]uint8{} || sats[1].Fix[0] != 2 {
+			t.Errorf("%s: %+v、印 %v", name, r, sats[0].Fix)
+		}
+	}
+	sats, s = freeScene(2, nil) // 位置が収束していない
+	if r := New(c).Resolve(sats, s, 0); r.Level != None {
+		t.Errorf("収束前: %+v", r)
+	}
+	sats, s = freeScene(0.05, nil)
+	if r := New(c).Resolve(sats[:4], s, 0); r.Level != None {
+		t.Errorf("衛星が足りないのに %+v", r)
+	}
+}

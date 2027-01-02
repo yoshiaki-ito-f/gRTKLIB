@@ -3816,6 +3816,32 @@
    }
   },
   {
+   "name": "pos2-arpartial",
+   "command": "both",
+   "section": "アンビギュイティと信号",
+   "kind": "enum",
+   "default": "off",
+   "unit": "",
+   "enum": [
+    {
+     "value": 0,
+     "name": "off",
+     "scope": "required"
+    },
+    {
+     "value": 1,
+     "name": "on",
+     "scope": "required"
+    }
+   ],
+   "default_value": 0,
+   "scope": "required",
+   "repeatable": false,
+   "malib_unused": false,
+   "malib_bug": false,
+   "note": "gRTKLIB で加えた項目。MALIB は読み飛ばす"
+  },
+  {
    "name": "pos2-car",
    "command": "both",
    "section": "アンビギュイティと信号",
