@@ -52,3 +52,18 @@ func TestReader(t *testing.T) {
 		t.Errorf("CRC16 %#x", g)
 	}
 }
+
+func TestWriter(t *testing.T) {
+	w := new(Writer).Put(3, 5, 7, -3, 4, 0x1F, 70, -1) // 入りきらない桁は捨て、64ビットを超えても符号を広げる
+	w.PutSignMag(5, -6).PutSignMag(5, 6)
+	r := Reader{Buf: w.Buf}
+	if a, b, c, d, e := r.U(3), r.S(7), r.U(4), r.S(35), r.S(35); a != 5 || b != -3 || c != 15 || d != -1 || e != -1 {
+		t.Errorf("%d %d %d %d %d", a, b, c, d, e)
+	}
+	if a, b := r.SignMag(5), r.SignMag(5); a != -6 || b != 6 {
+		t.Errorf("%v %v", a, b)
+	}
+	if b := w.RTCM3(); b[0] != 0xD3 || int(b[2]) != len(w.Buf) || len(b) != len(w.Buf)+6 || CRC24Q(b) != 0 {
+		t.Errorf("%x", b)
+	}
+}

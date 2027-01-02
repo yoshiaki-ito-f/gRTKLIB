@@ -12,7 +12,7 @@ import (
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits/bitstest"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/enginetest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 )
@@ -87,7 +87,7 @@ func ssrFile(from, n int) string {
 	var b []byte
 	_, tow := day.GPS()
 	for i := range n {
-		w := new(bitstest.Writer).Put(12, 1059, 20, int(tow)+from+60*i, 4, 2, 1, 0, 4, 7, 20, 0, 6, 1, 6, 4)
+		w := new(bits.Writer).Put(12, 1059, 20, int(tow)+from+60*i, 4, 2, 1, 0, 4, 7, 20, 0, 6, 1, 6, 4)
 		b = append(b, w.Put(5, 1, 5, 7, 14, 150).RTCM3()...)
 	}
 	return string(b)

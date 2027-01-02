@@ -1,4 +1,4 @@
-# MALIB v1.3.0の正解データ
+# MALIB v1.3.0とRTKLIB EXの正解データ
 
 RTKLIB Go換装の比較試験で使う正解データを、同じ手順で何度でも作り直すためのもの。設計書12章「準備」にあたる。
 
@@ -19,17 +19,18 @@ make threshold                         # RTKの合格基準を計測し直す(4�
 | `work/golden-func/` | 関数単位。65関数、18,141件([説明](golden-func.README.md)) | 4.4 MB |
 | `work/golden-decode/` | 解読後の観測、暦、SSR、L6Dの電離層補正。12種類 | 42 MB |
 | `work/golden-rt/` | rtkrcvの全体比較。7シナリオの入力の記録、`.pos`、残差 | 25 MB |
+| `work/golden-ex/` | RTKLIB EX 2.5.1のRTCM3の符号化。入力の値と、作ったメッセージ。3種類、約3万7千件([説明](#rtklib-exの正解データ)) | 97 MB |
 | `options/` | 設定242件の対応表([説明](options/README.md)) | リポジトリに含む |
 
 Goの試験は、環境変数`MALIB_GOLDEN_FUNC`(または`testdata/golden-func`)から関数単位の正解データを読む。例: `MALIB_GOLDEN_FUNC=$PWD/tools/golden/work/golden-func go test ./...`
 
-全体比較の試験は、`MALIB_DATA`(`work/data`)に加えて、`MALIB_GOLDEN`(`work/golden`)、`MALIB_GOLDEN_DECODE`(`work/golden-decode`)、`MALIB_GOLDEN_RT`(`work/golden-rt`)を読む。指定しなければ、その試験を飛ばす。
+全体比較の試験は、`MALIB_DATA`(`work/data`)に加えて、`MALIB_GOLDEN`(`work/golden`)、`MALIB_GOLDEN_DECODE`(`work/golden-decode`)、`MALIB_GOLDEN_RT`(`work/golden-rt`)を読む。RTCM3の符号化の試験は、`RTKLIB_EX_GOLDEN`(`work/golden-ex`)を読む。指定しなければ、その試験を飛ばす。
 
 ## リポジトリに置くもの
 
 検証用データと正解データは含めない(設計書13章)。置くのは次だけ。
 
-- `versions.env`: MALIBのコミットとツリーのハッシュ
+- `versions.env`: MALIBとRTKLIB EXのコミットとツリーのハッシュ
 - `data/sources.json`: 取得元のURLとSHA-256
 - `scenarios/`: 設定ファイルとシナリオの一覧
 - `expected/`: 正解データのSHA-256
@@ -43,6 +44,20 @@ Goの試験は、環境変数`MALIB_GOLDEN_FUNC`(または`testdata/golden-func`
 - **環境**: 正解データはgcc 13.3.0、glibc 2.39、x86-64で作った。違う環境では警告を出す。その場合`make verify`は一致しないことがある。
 - **数学関数**: glibcはCPUによってFMA版のsinやexpに切り替わり、結果の最終桁が変わる。どのx86-64でも同じ結果になるよう、FMA版を止めて実行する。
 - **パス**: `.pos`のヘッダーに入力ファイル名が残るため、相対パスで渡す。
+
+## RTKLIB EXの正解データ
+
+MALIBに無い`str2str`は、RTKLIB EX 2.5.1を基準にする。`make golden-ex`で、固定したコミットを取得してそのままビルドし、`csrc/rtcm3_encode.c`で符号化の入力と出力を記録する。`streamsvr.c`は変えずに取り込み、メッセージを送る関数だけを、記録する関数に差し替える。
+
+| ファイル | 入力 |
+|---|---|
+| `rtcm3-synthetic.jsonl` | 乱数で作った観測、暦、観測点の情報。対応するすべてのメッセージと信号を通る |
+| `rtcm3-tid1.jsonl` | TID1の1時間のRTCM3 |
+| `rtcm3-binex.jsonl` | MALIB同梱のBINEXの記録の先頭900エポック |
+
+EXが誤った値や不定の値を書くメッセージは、比べる相手にならないので`skip`と記録する。条件は`csrc/rtcm3_encode.c`の`capture`にある。観測の欄が途中で変わった信号を含むメッセージは、EXの追尾の状態が別の信号のものになるため、試験の側で除く。
+
+比べた結果(2027-01-02、amd64): 31,873件のすべてのバイトが一致した。除いたのは、合成データの5,308件(多くは、1001〜1012の位相が20ビットに入らないもの)と、TID1の105件、BINEXの68件である。
 
 ## 使わない設定
 

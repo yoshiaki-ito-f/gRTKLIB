@@ -67,6 +67,7 @@ type Station struct {
 	DeltaECEF                 bool
 	Height                    float64    // アンテナ高(m)。Delta とは別に加える
 	GLOBias                   [4]float64 // GLONASS の符号と位相のずれ(m)
+	GLOAligned                bool       // GLONASS の符号と位相のずれを、補正してある
 }
 
 // SortObservations は、観測を時刻、受信機、衛星の順に並べ、重複を除いたものを返す。

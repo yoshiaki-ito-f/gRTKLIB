@@ -76,13 +76,13 @@ func (d *Decoder) gloBias(r *bits.Reader) decode.Event {
 	if r.Left() <= 20 {
 		return decode.Invalid
 	}
-	id := r.Int(12)
-	r.Skip(1 + 3)
+	id, aligned := r.Int(12), r.Bool()
+	r.Skip(3)
 	mask := r.Int(4)
 	if !d.setStation(id) {
 		return decode.Invalid
 	}
-	d.station.GLOBias = [4]float64{}
+	d.station.GLOBias, d.station.GLOAligned = [4]float64{}, aligned
 	for i := range 4 {
 		if mask&(1<<(3-i)) == 0 || r.Left() < 16 {
 			continue
