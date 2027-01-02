@@ -6,7 +6,7 @@ import (
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits/bitstest"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
@@ -39,7 +39,7 @@ func sat(t *testing.T, id string) gnss.Sat {
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-9*math.Max(1, math.Abs(b)) }
 
 func station(id int) []byte {
-	w := new(bitstest.Writer).Put(12, 1006, 12, id, 6, 20, 4, 0)
+	w := new(bits.Writer).Put(12, 1006, 12, id, 6, 20, 4, 0)
 	return w.Put(38, -10000, 2, 0, 38, 20000, 2, 0, 38, 30000, 16, 15000).RTCM3()
 }
 
@@ -68,7 +68,7 @@ func TestFrame(t *testing.T) {
 }
 
 func TestAntenna(t *testing.T) {
-	w := new(bitstest.Writer).Put(12, 1033, 12, 1)
+	w := new(bits.Writer).Put(12, 1033, 12, 1)
 	text := func(s string) {
 		w.Put(8, len(s))
 		for _, c := range []byte(s) {
@@ -93,7 +93,7 @@ func TestAntenna(t *testing.T) {
 
 // msm4 は、1衛星の MSM4 を作る。sigs は信号番号、half は半周期の不確定の印。
 func msm4(kind, tow, sat int, sigs []int, lock int, half int) []byte {
-	w := new(bitstest.Writer).Put(12, kind, 12, 1, 30, tow*1000, 1, 0, 18, 0)
+	w := new(bits.Writer).Put(12, kind, 12, 1, 30, tow*1000, 1, 0, 18, 0)
 	for i := 1; i <= 64; i++ {
 		w.Put(1, map[bool]int{true: 1}[i == sat])
 	}
@@ -153,7 +153,7 @@ func TestMSM(t *testing.T) {
 
 func TestGPSEphemeris(t *testing.T) {
 	msg := func(iode int) []byte {
-		w := new(bitstest.Writer).Put(12, 1019, 6, 3, 10, 2430%1024, 4, 2, 2, 1, 14, 0, 8, iode, 16, 259200/16)
+		w := new(bits.Writer).Put(12, 1019, 6, 3, 10, 2430%1024, 4, 2, 2, 1, 14, 0, 8, iode, 16, 259200/16)
 		w.Put(8, 0, 16, 0, 22, 1<<11, 10, iode) // F0 = 2^-20
 		w.Put(16, 32, 16, 0, 32, 1<<30, 16, 0, 32, 1<<23, 16, 0, 32, 5153<<19, 16, 259200/16)
 		w.Put(16, 0, 32, 0, 16, 0, 32, 0, 16, 0, 32, 0, 24, 0, 8, 0, 6, 0, 1, 0, 1, 0)
@@ -176,12 +176,12 @@ func TestGPSEphemeris(t *testing.T) {
 func TestSSR(t *testing.T) {
 	d := newDecoder("")
 	// 符号バイアス。2S は 2X として保管し、対応の無い 1Y(番号3)は使わない。
-	w := new(bitstest.Writer).Put(12, 1059, 20, 259210, 4, 2, 1, 0, 4, 7, 20, 0, 6, 1, 6, 4)
+	w := new(bits.Writer).Put(12, 1059, 20, 259210, 4, 2, 1, 0, 4, 7, 20, 0, 6, 1, 6, 4)
 	if ev := send(d, w.Put(5, 2, 5, 7, 14, 150, 5, 3, 14, 99).RTCM3()); ev != decode.Correction {
 		t.Fatal(ev)
 	}
 	// 軌道と時計。
-	w = new(bitstest.Writer).Put(12, 1060, 20, 259215, 4, 2, 1, 0, 1, 0, 4, 7, 20, 0, 6, 1, 6, 4, 8, 33)
+	w = new(bits.Writer).Put(12, 1060, 20, 259215, 4, 2, 1, 0, 1, 0, 4, 7, 20, 0, 6, 1, 6, 4, 8, 33)
 	w.Put(22, 10000, 20, -2500, 20, 5000, 21, 1, 19, 1, 19, 1, 22, -20000, 21, 0, 27, 0)
 	if ev := send(d, w.RTCM3()); ev != decode.Correction {
 		t.Fatal(ev)
@@ -208,13 +208,13 @@ func FuzzByte(f *testing.F) {
 	for _, b := range [][]byte{station(1), msm4(1077, 259230, 5, []int{2, 17}, 3, 1), msm4(1084, 0, 5, []int{2}, 3, 1)} {
 		f.Add(b[3:len(b)-3], "")
 	}
-	f.Add(new(bitstest.Writer).Put(12, 4076, 3, 1, 8, 25, 20, 1).Buf, "-RT_INP")
+	f.Add(new(bits.Writer).Put(12, 4076, 3, 1, 8, 25, 20, 1).Buf, "-RT_INP")
 	f.Fuzz(func(t *testing.T, b []byte, opt string) {
 		if len(b) < 2 || len(b) > 1023 {
 			return
 		}
 		d := newDecoder(opt)
-		w := bitstest.Writer{Buf: b}
+		w := bits.Writer{Buf: b}
 		for range 2 {
 			send(d, w.RTCM3())
 		}
@@ -227,7 +227,7 @@ func TestAllTypes(t *testing.T) {
 	x := uint32(1)
 	for kind := range 4096 {
 		for _, n := range []int{2, 20, 60, 61, 222, 1023} {
-			w := new(bitstest.Writer).Put(12, kind)
+			w := new(bits.Writer).Put(12, kind)
 			for len(w.Buf) < n || w.Pos&7 != 0 {
 				x = x*1664525 + 1013904223
 				w.Put(4, int(x>>28))

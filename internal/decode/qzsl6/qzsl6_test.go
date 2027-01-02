@@ -5,7 +5,6 @@ import (
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits/bitstest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
@@ -15,11 +14,11 @@ import (
 var start = gtime.Date(2026, 8, 5, 0, 0, 0)
 
 // messages は、本文 w を L6 メッセージに分ける。service は 0:L6E、1:L6D。
-func messages(prn, service, alert int, w *bitstest.Writer) []byte {
+func messages(prn, service, alert int, w *bits.Writer) []byte {
 	var out []byte
 	r := bits.Reader{Buf: w.Buf}
 	for first := 1; r.Pos < w.Pos; first = 0 {
-		m := new(bitstest.Writer).Put(32, 0x1ACFFC1D, 8, prn, 3, 2, 2, 0, 1, service, 1, 0, 1, first, 1, alert)
+		m := new(bits.Writer).Put(32, 0x1ACFFC1D, 8, prn, 3, 2, 2, 0, 1, service, 1, 0, 1, first, 1, alert)
 		for range dataBits {
 			m.Put(1, r.Int(1))
 		}
@@ -46,8 +45,8 @@ func send(d *Decoder, b []byte) decode.Event {
 }
 
 // cssr は、GPS の2衛星(G03 と、値の無い G05)のマスク、軌道、時計、符号バイアスを作る。
-func cssr() *bitstest.Writer {
-	w := new(bitstest.Writer)
+func cssr() *bits.Writer {
+	w := new(bits.Writer)
 	w.Put(12, 4073, 4, 1, 20, 259205, 4, 5, 1, 1, 4, 9, 4, 1)
 	w.Put(4, 0, 40, 1<<37|1<<35, 16, 1<<15|1<<7, 1, 1, 2, 0b11, 2, 0b01) // 1C と 2X
 	w.Put(12, 4073, 4, 2, 12, 5, 4, 5, 1, 1, 4, 9)
@@ -105,14 +104,14 @@ func TestReject(t *testing.T) {
 }
 
 // region は、1つの円の区域に n 衛星分の補正がある L6D を作る。
-func region(n int) *bitstest.Writer {
-	body := new(bitstest.Writer)
+func region(n int) *bits.Writer {
+	body := new(bits.Writer)
 	body.Put(12, 2, 4, 0, 12, 30, 4, 5, 1, 0, 4, 3, 8, 6, 5, 4, 2, 3, 5, n, 5, 0, 5, 0, 5, 0, 5, 1)
 	for i := range n {
 		body.Put(6, i+1, 6, 20, 14, 100+i, 12, 50, 12, -50, 10, 5, 8, 1, 8, 2)
 	}
 	body.Put(6, 2, 6, 9, 14, -1<<13, 12, 0, 12, 0, 10, 0, 8, 0, 8, 0) // J02 は値なし
-	w := new(bitstest.Writer).Put(12, 1, 4, 0, 20, 259230, 4, 5, 1, 1, 4, 3, 8, 6, 1, 0, 16, body.Pos, 5, 1)
+	w := new(bits.Writer).Put(12, 1, 4, 0, 20, 259230, 4, 5, 1, 1, 4, 3, 8, 6, 1, 0, 16, body.Pos, 5, 1)
 	w.Put(5, 4, 1, 1, 15, 3500, 16, 13500, 8, 30)
 	r := bits.Reader{Buf: body.Buf}
 	for range body.Pos {
@@ -143,7 +142,7 @@ func TestIono(t *testing.T) {
 // 8個以上のデータ部も、位置をずらさずにつなげる。
 func TestAssembler(t *testing.T) {
 	const n = 11
-	w := new(bitstest.Writer)
+	w := new(bits.Writer)
 	for i := range n * dataBits / 15 {
 		w.Put(15, i*7+1)
 	}
@@ -173,7 +172,7 @@ func FuzzMessage(f *testing.F) {
 		}
 		d := New(decode.Options{Time: start})
 		for range 2 {
-			send(d, messages(prn, service, 0, &bitstest.Writer{Buf: b, Pos: len(b) * 8}))
+			send(d, messages(prn, service, 0, &bits.Writer{Buf: b, Pos: len(b) * 8}))
 			d.TakeRegion()
 		}
 	})

@@ -64,7 +64,8 @@ str2str -virtual -in rover.ubx -out copy.ubx # 記録したファイルを、待
 | `internal/decode/qzsl6` | QZSS L6 の MADOCA-PPP の補正(L6E、L6D)の解読 |
 | `internal/decode/binex` | BINEX の観測、放送暦、観測点の解読 |
 | `internal/decode/column` | 桁の決まった書式の数値と時刻の読み取り |
-| `internal/decode/bits` | ビット単位の読み取りと検査符号 |
+| `internal/decode/bits` | ビット単位の読み書きと検査符号 |
+| `internal/encode/rtcm3` | RTCM3 の観測、放送暦、観測点の符号化 |
 | `internal/config` | 設定243件(MALIB の242件と、加えた1件)の読み書き |
 | `internal/kf` | カルマンフィルタ。使っている状態だけを詰めて持つ |
 | `internal/solution` | 測位解と、位置、NMEA、統計の出力 |
@@ -94,7 +95,7 @@ MALIB との比較には、MALIB の関数を直接呼んで作った正解デ�
 
 解読の比較には、入力ファイルの場所 `MALIB_DATA` と、MALIB の解読結果の場所 `MALIB_GOLDEN_DECODE` も指定します。
 
-測位結果の比較には、`MALIB_DATA` と、MALIB の `rnx2rtkp` で作った解の場所 `MALIB_GOLDEN` を指定します。リアルタイム処理の比較には、`MALIB_DATA` と、MALIB の `rtkrcv` で作った解の場所 `MALIB_GOLDEN_RT` を指定します。作り方は [tools/golden/README.md](tools/golden/README.md) にあります。
+測位結果の比較には、`MALIB_DATA` と、MALIB の `rnx2rtkp` で作った解の場所 `MALIB_GOLDEN` を指定します。リアルタイム処理の比較には、`MALIB_DATA` と、MALIB の `rtkrcv` で作った解の場所 `MALIB_GOLDEN_RT` を指定します。RTCM3 の符号化の比較には、RTKLIB EX で作ったメッセージの場所 `RTKLIB_EX_GOLDEN` を指定します。作り方は [tools/golden/README.md](tools/golden/README.md) にあります。
 
 ## MALIB との意図した差分
 
@@ -196,6 +197,19 @@ RTKLIB EX 2.5.1 との差です。
 | `--daemon` で標準入出力を使う | 出力が記録のファイルに混ざる | 誤りを表示して始めない |
 | 知らない引数 | 説明を表示して、正常に終わる | 誤りを表示して終わる |
 | ファイルに書けない | 知らせない | 状態の行に表示し、終了コード 1 で終わる |
+
+RTCM3 の符号化は、次の差を除き、EX とすべてのバイトが一致します。`str2str` からはまだ使えません。
+
+| 場所 | RTKLIB EX の動作 | gRTKLIB の動作 |
+|---|---|---|
+| 1001〜1004、1009〜1012 の位相と擬似距離の差 | 差が −750 波長より小さいと、20ビットに入らない値を書くことがあり、位相が誤る | 1500 波長ずらして、入る値にする |
+| 1003、1004 の SBAS の L5 | L2 として書く | 書かない |
+| MSM で、位相だけが無い信号 | 誤った位相を書くことがある | 値なしと書く |
+| MSM で、衛星と信号の組がちょうど64個 | 最後の1つに不定の値を書く | 正しく書く |
+| 観測の欄の何番目に入るかが途中で変わった信号 | 追尾時間と位相の基準を、欄の番号ごとに持つので、別の信号の値を使う | 信号ごとに持つ |
+| 1020 の健康状態(ln) | 別のビットを書く | 正しいビットを書く |
+| 1041 の予備のビット | 前のメッセージの値が残る | 0 にする |
+| 1005、1006 の位置 | 0.1 mm 未満を切り捨てる。受け取った位置を送り直すと 0.1 mm ずれることがある | 四捨五入する |
 
 `-virtual` は EX に無い引数です。時刻タグのある記録では、出力のファイル名と時刻タグにも、記録した時刻を使います。
 

@@ -6,14 +6,13 @@ import (
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode/bits/bitstest"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
 )
 
 // Body は、1つの記録の本文を作る。
-type Body struct{ bitstest.Writer }
+type Body struct{ bits.Writer }
 
 // Put は、ビット数と値の組を順に書く。
 func (b *Body) Put(nv ...int) *Body {

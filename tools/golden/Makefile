@@ -1,11 +1,11 @@
-# MALIB v1.3.0の正解データを作る。使い方はREADME.mdを参照。
+# MALIB v1.3.0とRTKLIB EXの正解データを作る。使い方はREADME.mdを参照。
 WORK ?= $(CURDIR)/work
 SEED ?=
 PY   := $(WORK)/venv/bin/python -I
 MALIB := $(WORK)/malib-base
 
-.PHONY: all build data options golden golden-func golden-decode golden-rt verify threshold
-all: golden-func golden-decode golden golden-rt options
+.PHONY: all build data options golden golden-func golden-decode golden-rt golden-ex verify threshold
+all: golden-func golden-decode golden golden-rt golden-ex options
 	$(MAKE) --no-print-directory verify
 
 build:
@@ -26,9 +26,12 @@ golden: data
 	python3 -I scripts/make_golden.py $(MALIB) $(WORK)/data $(WORK)/golden
 golden-rt: data
 	python3 -I scripts/make_rt_golden.py $(MALIB) $(WORK)/data $(WORK)/golden-rt
+golden-ex: data
+	scripts/build_ex.sh $(WORK)
+	scripts/make_ex_golden.sh $(WORK)/rtklib-ex $(WORK)/tmp $(WORK)/data $(WORK)/golden-ex
 # 作った正解データが、記録したSHA-256と一致するか確かめる
 verify:
-	@for k in golden golden-func golden-decode golden-rt; do \
+	@for k in golden golden-func golden-decode golden-rt golden-ex; do \
 	  (cd $(WORK)/$$k && sha256sum --quiet -c $(CURDIR)/expected/$$k.sha256) && echo "$$k: 一致" || exit 1; done
 # RTKの合格基準の計測(ビルド条件と数学関数を変えたMALIBどうしの差)
 threshold: data golden
