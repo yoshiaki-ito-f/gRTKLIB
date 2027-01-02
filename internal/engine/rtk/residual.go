@@ -41,7 +41,7 @@ func (s *Solver) undifference(site int, r coord.ECEF, obs []observation) {
 			s.sel.Excluded(o.Sat, o.orbit.Var, o.orbit.Health) || s.tab.Exclusions.Excluded(o.Time, o.Sat) {
 			continue
 		}
-		dry, _ := model.TroposphereMapping(o.Time, pos, o.azel)
+		dry, _ := s.mapping(o.Time, pos, o.azel)
 		dist += float64(dry*zenith) - float64(coord.C*o.orbit.Clock)
 		s.residual(o, site, dist, st.Receiver.ReceiverDelay(st.Delta, o.azel, s.cfg.RcvPCV))
 	}
@@ -242,9 +242,18 @@ func (s *Solver) valid(p *pair, j int) bool {
 	return ok(j) && (j < s.nsig || ok(j-s.nsig))
 }
 
+// mapping は、対流圏の写像関数の乾燥分と湿潤分を返す。
+func (s *Solver) mapping(t gtime.Time, pos coord.Geodetic, a coord.AzEl) (dry, wet float64) {
+	if s.cfg.TropMap == config.TropGMF {
+		geoid, _ := coord.EmbeddedGeoid.Height(pos)
+		return model.GlobalMapping(t, pos, geoid, a)
+	}
+	return model.TroposphereMapping(t, pos, a)
+}
+
 // wet は、推定した湿潤遅延(m)と、状態に対する微分を返す。
 func (s *Solver) wet(x *kf.State, site int, pos coord.Geodetic, a coord.AzEl) (d float64, dx [3]float64) {
-	_, m := model.TroposphereMapping(s.time, pos, a)
+	_, m := s.mapping(s.time, pos, a)
 	k := keyTroposphere(site)
 	zenith := x.X(k)
 	if s.cfg.Trop == config.TropZTDGrad && a.El > 0 {
