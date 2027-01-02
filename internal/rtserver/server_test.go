@@ -184,16 +184,16 @@ func TestStartErrors(t *testing.T) {
 	recordFile(t, later, basePos, first.Add(7200), 3, 0.1)
 	in := "inpstr1-path=" + rover + "::T\n"
 	for _, x := range []struct{ name, text, want string }{
-		{"ファイルなし", "inpstr1-path=" + dir + "/none\n", "ファイルを開けません"},
-		{"時刻タグなし", "inpstr1-path=" + rover + ".tag::T\n", "時刻タグのファイルを開けません"},
-		{"ローバーなし", "inpstr1-type=off\n", "ローバーの入力がありません"},
-		{"期間が違う", in + "inpstr2-type=file\ninpstr2-format=binex\ninpstr2-path=" + later + "::T\n", "記録の期間が重なりません"},
-		{"局所補正", in + "inpstr2-type=file\ninpstr2-format=stat\ninpstr2-path=" + rover + "\n", "局所補正"},
+		{"ファイルなし", "inpstr1-path=" + dir + "/none\n", "cannot open file"},
+		{"時刻タグなし", "inpstr1-path=" + rover + ".tag::T\n", "cannot open time-tag file"},
+		{"ローバーなし", "inpstr1-type=off\n", "no rover input"},
+		{"期間が違う", in + "inpstr2-type=file\ninpstr2-format=binex\ninpstr2-path=" + later + "::T\n", "do not overlap"},
+		{"局所補正", in + "inpstr2-type=file\ninpstr2-format=stat\ninpstr2-path=" + rover + "\n", "local corrections"},
 		{"未対応の形式", in + "inpstr2-type=file\ninpstr2-format=ubx\ninpstr2-path=" + rover + "\n", "inpstr2-format=ubx"},
-		{"基準局の入力なし", in + "pos1-posmode=dgps\n", "基準局の入力が必要です"},
-		{"アンテナのファイルなし", in + "file-satantfile=" + dir + "/none.atx\n", "衛星アンテナファイルがありません"},
+		{"基準局の入力なし", in + "pos1-posmode=dgps\n", "needs a base station input"},
+		{"アンテナのファイルなし", in + "file-satantfile=" + dir + "/none.atx\n", "satellite antenna file not found"},
 		{"通信", "inpstr1-type=tcpcli\ninpstr1-path=127.0.0.1:1\n", "-virtual"},
-		{"命令のファイルなし", in + "file-cmdfile1=" + dir + "/none.cmd\n", "命令のファイル"},
+		{"命令のファイルなし", in + "file-cmdfile1=" + dir + "/none.cmd\n", "receiver command file"},
 		{"アンテナの型", in + "pos1-posmode=ppp-kine\npos1-ionoopt=dual-freq\npos1-frequency=l1+2\nant1-anttype=*\n", "ant1-anttype"},
 	} {
 		out := dir + "/out.pos"

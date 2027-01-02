@@ -142,7 +142,7 @@ func (s *session) solution(args []string) {
 	}
 }
 
-// latest は、最後の写しを返す。まだ運転していなければ、空のものを返す。
+// latest は、最後の写しを返す。まだ測位していなければ、空のものを返す。
 func (s *session) latest() (*rtserver.Status, *rtserver.Server, bool, config.Config) {
 	srv, running, c := s.state()
 	if srv == nil {

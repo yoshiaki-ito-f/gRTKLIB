@@ -23,8 +23,8 @@ import (
 
 // 種類の表示名。
 const (
-	NameBIA = "BIAS-SINEXファイル"
-	NameFCB = "FCBファイル"
+	NameBIA = "BIAS-SINEX file"
+	NameFCB = "FCB file"
 )
 
 // Parse は、ファイルを開いて f で読む。
@@ -41,19 +41,19 @@ func Parse(path string, f func(io.Reader) error) error {
 func (r *Report) CheckFile(what, path string) bool {
 	f, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
-		r.Errorf("%sがありません: %s", what, path)
+		r.Errorf("%s not found: %s", what, path)
 		return false
 	}
 	if err == nil {
 		defer f.Close()
 		_, err = f.Read(make([]byte, 1))
 		if err == io.EOF {
-			r.Errorf("%sが空です: %s", what, path)
+			r.Errorf("%s is empty: %s", what, path)
 			return false
 		}
 	}
 	if err != nil {
-		r.Errorf("%sが読めません: %s: %v", what, path, errors.Unwrap(err))
+		r.Errorf("cannot read %s: %s: %v", what, path, errors.Unwrap(err))
 		return false
 	}
 	return true
@@ -65,12 +65,12 @@ type configFile struct{ what, path string }
 func configFiles(c *config.Config) []configFile {
 	f := &c.Files
 	list := []configFile{
-		{"衛星アンテナファイル", f.SatAnt}, {"受信アンテナファイル", f.RcvAnt}, {"観測点の位置のファイル", f.StaPos},
-		{"IONEXファイル", f.Iono}, {"DCBファイル", f.DCB}, {"ERPファイル", f.EOP}, {"海洋荷重ファイル", f.BLQ},
-		{NameFCB, f.FCB}, {NameBIA, f.BIA}, {"仰角マスクファイル", f.Mask}, {"衛星除外ファイル", f.ExclSats},
+		{"satellite antenna file", f.SatAnt}, {"receiver antenna file", f.RcvAnt}, {"station position file", f.StaPos},
+		{"IONEX file", f.Iono}, {"DCB file", f.DCB}, {"ERP file", f.EOP}, {"ocean loading file", f.BLQ},
+		{NameFCB, f.FCB}, {NameBIA, f.BIA}, {"elevation mask file", f.Mask}, {"excluded satellites file", f.ExclSats},
 	}
 	if m, path := c.GeoidModel(); m != coord.GeoidEmbedded {
-		list = append(list, configFile{"ジオイドファイル", path})
+		list = append(list, configFile{"geoid file", path})
 	}
 	return list
 }
@@ -88,7 +88,7 @@ func CheckConfigFiles(c *config.Config, r *Report, period Span) {
 			}
 			files := paths.Expand(p)
 			if len(files) == 0 {
-				r.Errorf("%sがありません: %s", f.what, p)
+				r.Errorf("%s not found: %s", f.what, p)
 			}
 			for _, p := range files {
 				r.CheckFile(f.what, p)
@@ -133,7 +133,7 @@ func (l *Loader) read(what, path string, f func(io.Reader) error) bool {
 	for _, p := range paths.ReplacePeriod(path, l.Period.Start, l.Period.End) {
 		for _, p := range paths.Expand(p) {
 			if err := Parse(p, f); err != nil {
-				l.Report.Errorf("%sが読めません: %s: %v", what, p, err)
+				l.Report.Errorf("cannot read %s: %s: %v", what, p, err)
 			}
 		}
 	}
@@ -143,7 +143,7 @@ func (l *Loader) read(what, path string, f func(io.Reader) error) bool {
 // Biases は、DCB、BIAS-SINEX、FCB を b に加える。1つも指定が無ければ false を返す。
 func (l *Loader) Biases(b *navstore.Biases) bool {
 	f := &l.Config.Files
-	ok := l.read("DCBファイル", f.DCB, func(f io.Reader) error { return bias.ReadDCB(f, b) })
+	ok := l.read("DCB file", f.DCB, func(f io.Reader) error { return bias.ReadDCB(f, b) })
 	if !l.SkipBIA {
 		ok = l.read(NameBIA, f.BIA, func(f io.Reader) error { _, err := bias.ReadSINEX(f, b); return err }) || ok
 	}
@@ -158,20 +158,20 @@ func (l *Loader) Load() *Data {
 	d := new(Data)
 	f := &l.Config.Files
 	var tec model.TECMaps
-	if l.read("IONEXファイル", f.Iono, tec.Read) {
+	if l.read("IONEX file", f.Iono, tec.Read) {
 		d.Ref.TEC = &tec
 		if a, b, ok := tec.Span(); ok {
-			l.Report.Overlap("IONEXファイル", f.Iono, Span{a, b}, Span{a, b}, l.Period)
+			l.Report.Overlap("IONEX file", f.Iono, Span{a, b}, Span{a, b}, l.Period)
 		} else {
-			l.Report.Errorf("IONEXファイルに値がありません: %s", f.Iono)
+			l.Report.Errorf("IONEX file has no data: %s", f.Iono)
 		}
 	}
 	var erp model.EarthRotation
-	if l.read("ERPファイル", f.EOP, erp.Read) {
+	if l.read("ERP file", f.EOP, erp.Read) {
 		if a, b, ok := erp.Span(); ok {
-			l.Report.Overlap("ERPファイル", f.EOP, Span{a, b}, Span{a, b}, l.Period)
+			l.Report.Overlap("ERP file", f.EOP, Span{a, b}, Span{a, b}, l.Period)
 		} else {
-			l.Report.Errorf("ERPファイルに値がありません: %s", f.EOP)
+			l.Report.Errorf("ERP file has no data: %s", f.EOP)
 		}
 	}
 	if l.Config.Mode != config.Single {
@@ -180,12 +180,12 @@ func (l *Loader) Load() *Data {
 		}
 		d.Ref.ERP = &erp
 		ocean := func(dst **model.OceanLoading, station string) {
-			l.read("海洋荷重ファイル", f.BLQ, func(f io.Reader) (err error) {
+			l.read("ocean loading file", f.BLQ, func(f io.Reader) (err error) {
 				*dst, err = model.ReadBLQ(f, station)
 				return err
 			})
 			if f.BLQ != "" && *dst == nil && l.Config.Tide == config.TideOcean {
-				l.Report.Warnf("海洋荷重ファイルに観測点 %q がないため、海洋荷重を補正しません: %s", station, f.BLQ)
+				l.Report.Warnf("station %q is not in the ocean loading file, so ocean loading is not corrected: %s", station, f.BLQ)
 			}
 		}
 		ocean(&d.Ref.Ocean, d.Ref.Station)
@@ -194,18 +194,18 @@ func (l *Loader) Load() *Data {
 		}
 		l.antennas(d)
 	}
-	l.read("仰角マスクファイル", f.Mask, func(f io.Reader) (err error) {
+	l.read("elevation mask file", f.Mask, func(f io.Reader) (err error) {
 		d.Ref.Mask, err = quality.ReadMask(f, l.Config.MaskObj)
 		return err
 	})
-	l.read("衛星除外ファイル", f.ExclSats, func(f io.Reader) (err error) {
+	l.read("excluded satellites file", f.ExclSats, func(f io.Reader) (err error) {
 		d.Ref.Exclusions, err = quality.ReadExclusions(f)
 		return err
 	})
 	if m, path := l.Config.GeoidModel(); m != coord.GeoidEmbedded {
 		g, c, err := coord.OpenGeoid(m, path)
 		if err != nil {
-			l.Report.Errorf("ジオイドファイルが読めません: %s: %v", path, err)
+			l.Report.Errorf("cannot read geoid file: %s: %v", path, err)
 		}
 		d.Geoid, d.geoidFile = g, c
 	}
@@ -223,7 +223,7 @@ func (l *Loader) antennas(d *Data) {
 		return list
 	}
 	f := &l.Config.Files
-	sats := load("衛星アンテナファイル", f.SatAnt)
+	sats := load("satellite antenna file", f.SatAnt)
 	d.Ref.Antennas = new(ephem.Antennas)
 	missing := 0
 	for i := range d.Ref.Antennas {
@@ -237,12 +237,12 @@ func (l *Loader) antennas(d *Data) {
 		}
 	}
 	if missing > 0 && (f.SatAnt != "" || l.Config.Mode.PPP()) {
-		l.Report.Warnf("衛星アンテナの情報が %d 機分ありません。信号の選択と補正が正しくならないことがあります: %s", missing, f.SatAnt)
+		l.Report.Warnf("antenna data is missing for %d satellites; signal selection and corrections may be wrong: %s", missing, f.SatAnt)
 	}
 
 	rcvs := sats
 	if f.RcvAnt != f.SatAnt {
-		rcvs = load("受信アンテナファイル", f.RcvAnt)
+		rcvs = load("receiver antenna file", f.RcvAnt)
 	}
 	d.Ref.Receiver, d.Ref.Delta = l.receiver(rcvs, 0)
 	if l.Config.Mode.Relative() {
@@ -267,7 +267,7 @@ func (l *Loader) receiver(list model.Antennas, site int) (ant *model.Antenna, de
 		return nil, delta
 	}
 	if ant = list.Receiver(name); ant == nil {
-		l.Report.Warnf("受信機のアンテナ %q がないため、位相特性を補正しません: %s", strings.TrimSpace(name), l.Config.Files.RcvAnt)
+		l.Report.Warnf("receiver antenna %q not found, so its phase center variation is not corrected: %s", strings.TrimSpace(name), l.Config.Files.RcvAnt)
 	}
 	return ant, delta
 }

@@ -15,7 +15,7 @@ type Live struct {
 	Store
 	eph   [gnss.MaxSat + 1][4]*Ephemeris // いまの I/NAV(Galileo のほかはすべて)、いまの F/NAV、前の I/NAV、前の F/NAV
 	glo   [gnss.MaxSat + 1][2]*GLOEphemeris
-	stale [gnss.MaxSat + 1][2]bool // いまの暦は前の運転で受けたもの。次に届いた暦で必ず差し替える
+	stale [gnss.MaxSat + 1][2]bool // いまの暦は前の測位で受けたもの。次に届いた暦で必ず差し替える
 }
 
 // NewLive は、空の Live を作る。
@@ -28,7 +28,7 @@ func (l *Live) Clone() *Live {
 	return &c
 }
 
-// Restart は、新しい運転を始める。前に受けた暦は、新しい暦が届くまで使う。
+// Restart は、新しい測位を始める。前に受けた暦は、新しい暦が届くまで使う。
 func (l *Live) Restart() {
 	for i := range l.stale {
 		l.stale[i] = [2]bool{true, true}

@@ -88,8 +88,8 @@ func TestSolveErrors(t *testing.T) {
 		opt  func(*config.Config)
 		want string
 	}{
-		"衛星が足りない": {edit: func(o []gnss.Observation) []gnss.Observation { return o[:3] }, want: "衛星が足りません"},
-		"大きい残差":   {edit: func(o []gnss.Observation) []gnss.Observation { o[2].Signal[0].Range += 300; return o }, want: "残差"},
+		"衛星が足りない": {edit: func(o []gnss.Observation) []gnss.Observation { return o[:3] }, want: "not enough satellites"},
+		"大きい残差":   {edit: func(o []gnss.Observation) []gnss.Observation { o[2].Signal[0].Range += 300; return o }, want: "residuals"},
 		"GDOPの上限": {opt: func(c *config.Config) { c.MaxGDOP = 0.5 }, want: "GDOP"},
 	} {
 		cfg := options()

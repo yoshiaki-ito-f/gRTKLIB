@@ -132,7 +132,7 @@ func Open(kind config.StreamType, path string, mode Mode, o Options) (*Stream, e
 	case config.StreamNTRIPCas:
 		p, err = openCaster(path, mode)
 	default:
-		err = errors.New("対応していない種類の入出力です")
+		err = errors.New("unsupported stream type")
 	}
 	if err != nil {
 		return nil, err
@@ -225,7 +225,7 @@ func (s *Stream) SendCommand(ctx context.Context, text string) error {
 		case "BRATE":
 			rate, err := strconv.Atoi(arg)
 			if err != nil {
-				return fmt.Errorf("!BRATE の値 %q を読めません", arg)
+				return fmt.Errorf("!BRATE: invalid value %q", arg)
 			}
 			if p, ok := s.port.(interface{ setRate(int) error }); ok {
 				if err := p.setRate(rate); err != nil {
@@ -241,7 +241,7 @@ func (s *Stream) SendCommand(ctx context.Context, text string) error {
 				}
 				v, err := hex.DecodeString(f)
 				if err != nil {
-					return fmt.Errorf("!HEX の値 %q を読めません", f)
+					return fmt.Errorf("!HEX: invalid value %q", f)
 				}
 				b = append(b, v...)
 			}
@@ -249,7 +249,7 @@ func (s *Stream) SendCommand(ctx context.Context, text string) error {
 				return err
 			}
 		default: // !UBX など、対応していない受信機の命令
-			return fmt.Errorf("対応していない命令です: !%s", name)
+			return fmt.Errorf("unsupported command: !%s", name)
 		}
 	}
 	return nil
@@ -267,9 +267,9 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
-var errReadOnly = errors.New("読み込み用のファイルには書けません")
+var errReadOnly = errors.New("cannot write to a file opened for reading")
 
 // errDropped は、送れずに捨てたことを示す。
-var errDropped = errors.New("送信が間に合わないため、データを捨てました")
+var errDropped = errors.New("data dropped because sending is too slow")
 
-var errNotConnected = errors.New("つながっていません")
+var errNotConnected = errors.New("not connected")

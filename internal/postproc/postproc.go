@@ -37,11 +37,11 @@ type Job struct {
 func (j *Job) Run() error {
 	r := &auxdata.Report{W: j.Stderr}
 	if len(j.Inputs) == 0 {
-		r.Errorf("入力ファイルがありません")
+		r.Errorf("no input files")
 		return auxdata.ErrInput
 	}
 	if !j.Start.IsZero() && !j.End.IsZero() && j.End.Sub(j.Start) < 0 {
-		r.Errorf("処理期間の終わりが始まりより前です: %v", auxdata.Span{Start: j.Start, End: j.End})
+		r.Errorf("the processing period ends before it starts: %v", auxdata.Span{Start: j.Start, End: j.End})
 		return auxdata.ErrInput
 	}
 	if err := j.Config.Check(config.Rnx2rtkp); err != nil {
@@ -52,10 +52,10 @@ func (j *Job) Run() error {
 	}
 	if j.FilterLevel > 0 {
 		if !j.Config.Mode.PPP() {
-			return errors.New("-opkf は、PPP のモードでだけ使えます")
+			return errors.New("-opkf can be used only in PPP modes")
 		}
 		if j.Config.Files.Filter == "" {
-			return errors.New("-opkf を使うときは、設定の file-pppkf に出力先のファイルを指定してください")
+			return errors.New("-opkf needs an output file in file-pppkf")
 		}
 	}
 	inputs, err := j.checkInputs(r)
@@ -128,7 +128,7 @@ func (j *Job) open(d *data, r *auxdata.Report) (*output, error) {
 	}
 	if j.Output == "" {
 		if level != config.StatOff {
-			r.Warnf("解を標準出力に書くときは、統計のファイルを作りません")
+			r.Warnf("no statistics file is written when solutions go to standard output")
 		}
 	} else {
 		start := j.Start

@@ -37,20 +37,20 @@ type tagFile struct {
 func openTag(path string, posSize int) (*tagFile, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("時刻タグのファイルを開けません: %w", err)
+		return nil, fmt.Errorf("cannot open time-tag file: %w", err)
 	}
 	t := &tagFile{f: f, r: bufio.NewReader(f), posSize: posSize}
 	var h [tagHead]byte
 	if _, err := io.ReadFull(t.r, h[:]); err != nil || string(h[:7]) != "TIMETAG" {
 		f.Close()
-		return nil, fmt.Errorf("時刻タグのファイルではありません: %s", path)
+		return nil, fmt.Errorf("not a time-tag file: %s", path)
 	}
 	t.tick = binary.LittleEndian.Uint32(h[tagText:])
 	t.time = gtime.Time{Sec: int64(binary.LittleEndian.Uint32(h[tagText+4:])),
 		Frac: math.Float64frombits(binary.LittleEndian.Uint64(h[tagText+8:]))}
 	if !(t.time.Frac >= 0 && t.time.Frac < 1) {
 		f.Close()
-		return nil, fmt.Errorf("時刻タグのファイルの時刻が正しくありません: %s", path)
+		return nil, fmt.Errorf("invalid time in time-tag file: %s", path)
 	}
 	size := int64(4 + posSize)
 	if st, err := f.Stat(); err == nil {
@@ -109,11 +109,11 @@ func openReplay(path string, o Options) (*replay, error) {
 	}
 	r := &replay{opt: opt, speed: opt.speed, start: int64(opt.start * 1000), name: paths.Replace(opt.path, o.Clock.GPST()), closed: make(chan struct{})}
 	if r.f, err = os.Open(r.name); err != nil {
-		return nil, fmt.Errorf("ファイルを開けません: %w", err)
+		return nil, fmt.Errorf("cannot open file: %w", err)
 	}
 	if st, err := r.f.Stat(); err == nil && st.IsDir() {
 		r.f.Close()
-		return nil, fmt.Errorf("ファイルではありません: %s", r.name)
+		return nil, fmt.Errorf("not a regular file: %s", r.name)
 	}
 	if opt.tag {
 		if r.tag, err = openTag(r.name+".tag", opt.posSize); err != nil {
@@ -174,7 +174,7 @@ func (s *Stream) StartTime() (gtime.Time, bool) {
 func (s *Stream) Next() (Chunk, error) {
 	r, ok := s.port.(*replay)
 	if !ok {
-		return Chunk{}, fmt.Errorf("仮想時計で再生できるのは、ファイルの入力だけです")
+		return Chunk{}, fmt.Errorf("only file inputs can be replayed with the virtual clock")
 	}
 	c, err := r.next()
 	s.count(&s.in, len(c.Data))
@@ -308,7 +308,7 @@ func (r *recorder) create(t gtime.Time) (*recordFile, error) {
 	}
 	var err error
 	if w.f, err = os.Create(w.path); err != nil {
-		return nil, fmt.Errorf("ファイルを作れません: %w", err)
+		return nil, fmt.Errorf("cannot create file: %w", err)
 	}
 	if !r.opt.tag {
 		// 前の記録の時刻タグが残っていると、次の再生で誤って使う。
@@ -320,7 +320,7 @@ func (r *recorder) create(t gtime.Time) (*recordFile, error) {
 	}
 	if w.tag, err = os.Create(w.path + ".tag"); err != nil {
 		w.f.Close()
-		return nil, fmt.Errorf("時刻タグのファイルを作れません: %w", err)
+		return nil, fmt.Errorf("cannot create time-tag file: %w", err)
 	}
 	var h [tagHead]byte
 	copy(h[:tagText], tagName)

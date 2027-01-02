@@ -62,7 +62,7 @@ type Keep struct {
 // NewKeep は、何も受けていない Keep を作る。
 func NewKeep() *Keep { return &Keep{Nav: navstore.NewLive()} }
 
-// Options は、運転の指定。
+// Options は、測位の指定。
 type Options struct {
 	Config  *config.Config
 	Station string // 観測点の名前
@@ -79,7 +79,7 @@ type Options struct {
 	Message     io.Writer // 始めるときと止めるときの知らせを書く
 }
 
-// Server は、運転中の測位処理。
+// Server は、実行中の測位処理。
 type Server struct {
 	opt  Options
 	cfg  *config.Config
@@ -138,7 +138,7 @@ type Server struct {
 	}
 }
 
-// Start は、入力を調べてから運転を始める。問題があれば、内容を Message に書いて誤りを返す。
+// Start は、入力を調べてから測位を始める。問題があれば、内容を Message に書いて誤りを返す。
 func Start(o Options) (*Server, error) {
 	if o.Keep == nil {
 		o.Keep = NewKeep()
@@ -179,7 +179,7 @@ func (s *Server) check(r *auxdata.Report) error {
 		r.Errorf("%v", err)
 	}
 	if c.Server.Input[rover].Type == config.StreamOff {
-		r.Errorf("ローバーの入力がありません: inpstr1-type=off")
+		r.Errorf("no rover input: inpstr1-type=off")
 	}
 	for i, in := range c.Server.Input {
 		if in.Type == config.StreamOff {
@@ -189,37 +189,37 @@ func (s *Server) check(r *auxdata.Report) error {
 		case config.InputRTCM3, config.InputBINEX:
 		case config.InputL6, config.InputSP3:
 			if i == rover {
-				r.Errorf("inpstr1-format に、観測の無い形式が指定されています")
+				r.Errorf("inpstr1-format is a format without observations")
 			}
 		case config.InputStat:
-			r.Errorf("局所補正(inpstr%d-format=stat)にはまだ対応していません", i+1)
+			r.Errorf("local corrections (inpstr%d-format=stat) are not supported yet", i+1)
 		}
 		if s.opt.Virtual && in.Type != config.StreamFile {
-			r.Errorf("-virtual で使える入力はファイルだけです: inpstr%d-type", i+1)
+			r.Errorf("-virtual accepts file inputs only: inpstr%d-type", i+1)
 		}
 	}
 	if c.Mode.Relative() && c.Server.Input[base].Type == config.StreamOff {
-		r.Errorf("相対測位には、基準局の入力が必要です: inpstr2-type=off")
+		r.Errorf("relative positioning needs a base station input: inpstr2-type=off")
 	}
 	if c.Direction != config.Forward {
-		r.Warnf("pos1-soltype は使いません。リアルタイム処理は、常に前向きです")
+		r.Warnf("pos1-soltype is ignored; real-time processing is always forward")
 	}
 	for i, a := range c.Antenna {
 		used := i == 0 && c.Mode == config.FixedPos || i == 1 && c.Mode.Relative() && c.Mode != config.MovingBase
 		if used && a.PosType != config.PosLLH && a.PosType != config.PosXYZ && (i == 0 || a.PosType == config.PosFile || a.PosType == config.PosRINEX) {
-			r.Errorf("リアルタイム処理では、この ant%d-postype は使えません。座標を指定してください", i+1)
+			r.Errorf("this ant%d-postype cannot be used in real time; specify coordinates", i+1)
 		} else if p, ok := a.Fixed(); used && ok && p.Norm() < 1e6 {
-			r.Errorf("ant%d-pos1 から ant%d-pos3 に座標がありません", i+1, i+1)
+			r.Errorf("no coordinates in ant%d-pos1 to ant%d-pos3", i+1, i+1)
 		}
 		if a.Type == "*" && (i == 0 && c.Mode != config.Single || i == 1 && c.Mode.Relative()) {
-			r.Errorf("リアルタイム処理では、ant%d-anttype=* は使えません。アンテナの型名を指定してください", i+1)
+			r.Errorf("ant%d-anttype=* cannot be used in real time; specify the antenna type", i+1)
 		}
 	}
 	if s.opt.FilterLevel > 0 {
 		if !c.Mode.PPP() {
-			r.Errorf("-opkf は、PPP のモードでだけ使えます")
+			r.Errorf("-opkf can be used only in PPP modes")
 		} else if c.Files.Filter == "" {
-			r.Errorf("-opkf を使うときは、設定の file-pppkf に出力先のファイルを指定してください")
+			r.Errorf("-opkf needs an output file in file-pppkf")
 		}
 	}
 	for i, path := range c.Server.CmdFile {
@@ -228,7 +228,7 @@ func (s *Server) check(r *auxdata.Report) error {
 		}
 		var err error
 		if s.files[i], err = readCommands(path); err != nil {
-			r.Errorf("受信機への命令のファイルを読めません: %v", err)
+			r.Errorf("cannot read receiver command file: %v", err)
 		}
 	}
 	return r.Err()
@@ -315,7 +315,7 @@ func (s *Server) startTime(r *auxdata.Report) {
 		for i := 1; i < len(list); i++ {
 			a, b := list[0], list[i]
 			if b.Start.Sub(a.End) > 0 || a.Start.Sub(b.End) > 0 {
-				r.Errorf("入力ファイルの記録の期間が重なりません\n       input%d %v\n       input%d %v", a.index+1, a.Span, b.index+1, b.Span)
+				r.Errorf("recording periods of the input files do not overlap\n       input%d %v\n       input%d %v", a.index+1, a.Span, b.index+1, b.Span)
 			}
 		}
 		stream.Sync(s.streams[:])
@@ -384,13 +384,13 @@ func (s *Server) openOutputs(r *auxdata.Report, opt stream.Options) error {
 			s.stat.nfreq = c.NumFreq
 		}
 		if err := s.stat.open(s.clock.GPST()); err != nil {
-			r.Errorf("統計のファイルを作れません: %v", err)
+			r.Errorf("cannot create statistics file: %v", err)
 		}
 	}
 	if s.opt.FilterLevel > 0 {
 		f, err := os.Create(c.Files.Filter)
 		if err != nil {
-			r.Errorf("PPP の状態のファイルを作れません: %v", err)
+			r.Errorf("cannot create PPP state file: %v", err)
 			return r.Err()
 		}
 		s.kfFile, s.kf = f, bufio.NewWriter(f)
@@ -406,7 +406,7 @@ func (s *Server) shell(cmd string) {
 	c := exec.Command("/bin/sh", "-c", cmd)
 	c.Stdout, c.Stderr = s.opt.Message, s.opt.Message
 	if err := c.Run(); err != nil {
-		fmt.Fprintf(s.opt.Message, "warning: 命令を実行できません: %s: %v\n", cmd, err)
+		fmt.Fprintf(s.opt.Message, "warning: cannot execute command: %s: %v\n", cmd, err)
 	}
 }
 
@@ -470,9 +470,9 @@ func (s *Server) run() {
 	} else {
 		live := newLiveSource(s.ctx, s.streams[:], func(i int, err error) {
 			if errors.Is(err, io.EOF) {
-				s.logf(Warning, "input%d の終わりまで読みました", i+1)
+				s.logf(Warning, "input%d reached end of file", i+1)
 			} else {
-				s.logf(Error, "input%d を読めません: %v", i+1, err)
+				s.logf(Error, "cannot read input%d: %v", i+1, err)
 			}
 		})
 		defer live.wait.Wait()
@@ -490,7 +490,7 @@ func (s *Server) run() {
 		if err != nil {
 			if !errors.Is(err, io.EOF) && !errors.Is(err, context.Canceled) {
 				s.err = err
-				s.logf(Error, "入力を読めません: %v", err)
+				s.logf(Error, "cannot read input: %v", err)
 			}
 			break
 		}
@@ -523,7 +523,7 @@ func (s *Server) periodic() {
 		}
 		if s.stat != nil {
 			if err := s.stat.flush(); err != nil {
-				s.logf(Error, "統計のファイルに書けません: %v", err)
+				s.logf(Error, "cannot write statistics file: %v", err)
 			}
 		}
 	}
@@ -583,7 +583,7 @@ func (s *Server) epoch() {
 		if s.behind++; s.behind < maxBehind {
 			return
 		}
-		s.logf(Warning, "観測の時刻が %v から %v に戻ったので、測位を始めからやり直します", before, t)
+		s.logf(Warning, "observation time went back from %v to %v; restarting positioning", before, t)
 		s.restartSession()
 		before = gtime.Time{}
 	}
@@ -603,7 +603,7 @@ func (s *Server) epoch() {
 	if s.kf != nil {
 		s.buf = s.recorder.AppendEpoch(s.buf[:0], t)
 		if _, err := s.kf.Write(s.buf); err != nil {
-			s.logf(Error, "PPP の状態のファイルに書けません: %v", err)
+			s.logf(Error, "cannot write PPP state file: %v", err)
 		}
 	}
 	if res.Solution.Status != solution.None {
@@ -612,7 +612,7 @@ func (s *Server) epoch() {
 		}
 		if s.stat != nil {
 			if err := s.stat.write(res); err != nil {
-				s.logf(Error, "統計のファイルに書けません: %v", err)
+				s.logf(Error, "cannot write statistics file: %v", err)
 			}
 		}
 		s.write(res)
@@ -630,9 +630,9 @@ func (s *Server) explain(r *engine.Result) {
 		return
 	}
 	if s.reason = reason; reason == "" {
-		s.logf(Warning, "%v から、解が求まるようになりました", r.Solution.Time)
+		s.logf(Warning, "solutions available again from %v", r.Solution.Time)
 	} else {
-		s.logf(Warning, "%v の解がありません: %s", r.Solution.Time, reason)
+		s.logf(Warning, "no solution at %v: %s", r.Solution.Time, reason)
 	}
 }
 
@@ -708,10 +708,10 @@ func (s *Server) close() {
 	}
 }
 
-// Done は、運転が終わると閉じる。
+// Done は、測位が終わると閉じる。
 func (s *Server) Done() <-chan struct{} { return s.done }
 
-// Stop は、受信機に終わりの命令を送ってから、運転を止める。
+// Stop は、受信機に終わりの命令を送ってから、測位を止める。
 func (s *Server) Stop() error {
 	s.stop.Do(func() {
 		ctx, cancel := context.WithTimeout(s.ctx, stopTimeout)
@@ -720,7 +720,7 @@ func (s *Server) Stop() error {
 			if c := s.files[i].stop; st != nil && c != "" && st.Status().State >= stream.Connected {
 				wait.Go(func() {
 					if err := st.SendCommand(ctx, c); err != nil && s.ctx.Err() == nil {
-						fmt.Fprintf(s.opt.Message, "warning: input%d に終わりの命令を送れません: %v\n", i+1, err)
+						fmt.Fprintf(s.opt.Message, "warning: cannot send stop commands to input%d: %v\n", i+1, err)
 					}
 					s.sleep(200 * time.Millisecond) // 送り終わるまで、接続を閉じない
 				})

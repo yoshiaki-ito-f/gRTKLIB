@@ -29,10 +29,10 @@ func basicAuth(user, password string) string {
 func openNTRIP(path string, mode Mode, o Options, source bool) (port, error) {
 	a := parseAddress(path)
 	if a.host == "" || a.mount == "" {
-		return nil, fmt.Errorf("接続先を [user:password@]host[:port]/mountpoint の形で指定してください: %q", path)
+		return nil, fmt.Errorf("address must be [user:password@]host[:port]/mountpoint: %q", path)
 	}
 	if strings.ContainsAny(a.mount+a.password+a.text, "\r\n") {
-		return nil, errors.New("接続先に改行は使えません")
+		return nil, errors.New("address must not contain line breaks")
 	}
 	if a.port == "" {
 		if a.port = casterPort; source {
@@ -116,7 +116,7 @@ func handshake(k net.Conn, request, ok string) (rest []byte, err error) {
 func openCaster(path string, mode Mode) (port, error) {
 	a := parseAddress(path)
 	if a.mount == "" {
-		return nil, fmt.Errorf("[user:password@]:[port]/mountpoint の形で指定してください: %q", path)
+		return nil, fmt.Errorf("address must be [user:password@]:[port]/mountpoint: %q", path)
 	}
 	p := a.port
 	if p == "" {
@@ -193,7 +193,7 @@ type limited struct {
 
 func (l *limited) Read(b []byte) (int, error) {
 	if l.left <= 0 {
-		return 0, errors.New("要求が長すぎます")
+		return 0, errors.New("request too long")
 	}
 	n, err := l.c.Read(b[:min(len(b), l.left)])
 	l.left -= n

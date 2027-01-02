@@ -25,7 +25,7 @@ func openDevice(p *serialPath) (conn, error) {
 	// 待たずに開くと、os.File の読み書きは、データが来るまで待つ間も Close で終わらせられる。
 	f, err := os.OpenFile(p.device, os.O_RDWR|syscall.O_NOCTTY|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, fmt.Errorf("シリアルのポートを開けません: %w", err)
+		return nil, fmt.Errorf("cannot open serial port: %w", err)
 	}
 	if err := configure(f, p); err != nil {
 		f.Close()
@@ -38,7 +38,7 @@ func openDevice(p *serialPath) (conn, error) {
 func configure(c conn, p *serialPath) error {
 	f, ok := c.(*os.File)
 	if !ok {
-		return fmt.Errorf("シリアルのポートではありません: %s", p.device)
+		return fmt.Errorf("not a serial port: %s", p.device)
 	}
 	raw, err := f.SyscallConn()
 	if err != nil {
@@ -75,7 +75,7 @@ func configure(c conn, p *serialPath) error {
 		return err
 	}
 	if errno != 0 {
-		return fmt.Errorf("シリアルのポートを設定できません: %s: %w", p.device, errno)
+		return fmt.Errorf("cannot configure serial port: %s: %w", p.device, errno)
 	}
 	return nil
 }

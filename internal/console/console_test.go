@@ -167,16 +167,16 @@ func TestCommands(t *testing.T) {
 	u := dial()
 	u.expect("password: ")
 	u.send("wrong\r\n")
-	contains(t, "パスワード", u.expect("password: "), `\*{5}`, "違います")
+	contains(t, "パスワード", u.expect("password: "), `\*{5}`, "invalid password")
 	u.send("secret\r\n")
 	u.expect("rtkrcv> ")
 
-	contains(t, "stop", u.do("stop"), "運転していません")
+	contains(t, "stop", u.do("stop"), "positioning is not running")
 	contains(t, "status", u.do("status"), `rtk server state +: stop`, `solution status +: -`)
 	for _, c := range []string{"solution", "satellite", "observ", "navidata", "ssr", "stream", ""} {
-		u.do(c) // 運転の前でも使える
+		u.do(c) // 測位の前でも使える
 	}
-	contains(t, "start", u.do("start"), "運転を始めました")
+	contains(t, "start", u.do("start"), "positioning started")
 	<-a.Done()
 	contains(t, "status", u.do("status"), `# of processed epochs +: 3\r`, `solution status +: single`, `input1 data +: obs\(3\),nav\(24\)`,
 		`pos llh \(deg,m\) rover +: 38\.2[45]\d*,140\.8`, `positioning mode +: single`)
@@ -193,33 +193,33 @@ func TestCommands(t *testing.T) {
 
 	// 始め直すと出力を上書きするので、確かめる。
 	u.send("restart\r\n")
-	u.expect("上書きしますか? (y/n): ")
+	u.expect("out.pos? (y/n): ")
 	contains(t, "restart", u.do("n"), `n\r\n`)
 	if _, running, _ := a.state(); running {
 		t.Error("断ったのに始めました")
 	}
 
-	contains(t, "set", u.do("set elmask 20"), "pos1-elmask を変えました")
-	contains(t, "set", u.do("set pos1-elmask abc"), "値が正しくありません")
-	contains(t, "set", u.do("set nothing 1"), "知らない項目")
+	contains(t, "set", u.do("set elmask 20"), "option pos1-elmask changed")
+	contains(t, "set", u.do("set pos1-elmask abc"), "invalid value")
+	contains(t, "set", u.do("set nothing 1"), "unknown option")
 	u.send("set pos1-posmode\r\n")
 	u.expect("pos1-posmode: ")
-	contains(t, "set", u.do("dgps"), "変えました")
+	contains(t, "set", u.do("dgps"), "option pos1-posmode changed")
 	contains(t, "option", u.do("option pos1-"), `\*pos1-elmask +=20`, `\*pos1-posmode +=dgps`, ` pos1-navsys +=1`)
 	u.send("start\r\n")
 	u.expect("(y/n): ")
-	contains(t, "start", u.do("y"), "基準局の入力が必要です", "運転を始められません")
-	contains(t, "save", u.do("save "+dir+"/saved.conf"), "設定を書きました")
+	contains(t, "start", u.do("y"), "needs a base station input", "cannot start positioning")
+	contains(t, "save", u.do("save "+dir+"/saved.conf"), "options saved")
 	if st, err := os.Stat(dir + "/saved.conf"); err != nil || st.Mode().Perm() != 0o600 {
 		t.Error(st, err)
 	}
-	contains(t, "load", u.do("load"), "設定を読みました")
+	contains(t, "load", u.do("load"), "options loaded")
 	contains(t, "option", u.do("option pos1-posmode"), `=single`)
-	contains(t, "load", u.do("load "+dir+"/saved.conf"), "設定を読みました")
+	contains(t, "load", u.do("load "+dir+"/saved.conf"), "options loaded")
 	contains(t, "option", u.do("option pos1-posmode"), `=dgps`)
-	contains(t, "load", u.do("load "+dir+"/none"), "設定を読めません")
+	contains(t, "load", u.do("load "+dir+"/none"), "cannot load options")
 
-	contains(t, "log", u.do("log "+dir+"/log"), "記録を始めました")
+	contains(t, "log", u.do("log "+dir+"/log"), "log started")
 	contains(t, "help", u.do("?"), "satellite")
 	contains(t, "help", u.do("help path"), "ntripcli")
 	u.do("log off")
@@ -227,8 +227,8 @@ func TestCommands(t *testing.T) {
 		t.Errorf("端末の記録がありません: %q", b)
 	}
 	contains(t, "!", u.do("!echo a$((1+1))b; exit 3"), "a2b\r\n", "exit status 3")
-	contains(t, "?", u.do("xyz"), "知らない命令です: xyz")
-	contains(t, "shutdown", u.do("shut"), "shutdown と入力")
+	contains(t, "?", u.do("xyz"), "unknown command: xyz")
+	contains(t, "shutdown", u.do("shut"), "type the full word shutdown")
 
 	// 繰り返しの表示は、Ctrl-C か telnet の中断で止まる。
 	for _, stop := range []string{"\x03", "\xff\xf4"} {
@@ -267,7 +267,7 @@ func TestShellRefused(t *testing.T) {
 			u.send(password + "\r\n")
 		}
 		u.expect("rtkrcv> ")
-		contains(t, "!", u.do("!echo a$((1+1))b"), "実行できません")
+		contains(t, "!", u.do("!echo a$((1+1))b"), "shell commands are not allowed")
 		u.send("\x04") // 空の行での Ctrl-D
 		if _, err := io.ReadAll(u.c); err != nil {
 			t.Error(err)

@@ -20,7 +20,7 @@ const (
 
 func (l Level) String() string { return [...]string{"", "error", "warning", "info"}[l] }
 
-// Log は、運転中の知らせを、新しいものから一定の数だけ残す。複数の goroutine から使える。
+// Log は、測位中の知らせを、新しいものから一定の数だけ残す。複数の goroutine から使える。
 type Log struct {
 	mu    sync.Mutex
 	lines []string // 残しているもの。古い順

@@ -53,14 +53,14 @@ func kindOf(path string) kind {
 
 // 種類の表示名。
 const (
-	nameRover = "ローバーの観測ファイル"
-	nameBase  = "基準局の観測ファイル"
-	nameNav   = "放送暦ファイル"
-	nameClock = "精密時計ファイル"
+	nameRover = "rover observation file"
+	nameBase  = "base station observation file"
+	nameNav   = "broadcast ephemeris file"
+	nameClock = "precise clock file"
 )
 
-var kindName = [...]string{kindRINEX: "RINEXファイル", kindSP3: "精密暦ファイル", kindL6: "L6ファイル", kindRTCM3: "RTCM3ファイル",
-	kindBIA: auxdata.NameBIA, kindFCB: auxdata.NameFCB, kindStat: "局所補正ファイル", kindSBAS: "SBASの補正ファイル"}
+var kindName = [...]string{kindRINEX: "RINEX file", kindSP3: "precise ephemeris file", kindL6: "L6 file", kindRTCM3: "RTCM3 file",
+	kindBIA: auxdata.NameBIA, kindFCB: auxdata.NameFCB, kindStat: "local correction file", kindSBAS: "SBAS correction file"}
 
 // input は、コマンドラインの1つの入力。
 type input struct {
@@ -135,24 +135,24 @@ func (j *Job) checkInputs(r *auxdata.Report) ([]input, error) {
 	if p := j.SubstituteSSR; p != "" {
 		in := input{path: p, kind: kindOf(p), role: navstore.Substitute}
 		if in.kind != kindL6 && in.kind != kindRTCM3 {
-			r.Errorf("代替の補正は、拡張子が .l6 か .rtcm3 のファイルで指定してください: %s", p)
+			r.Errorf("substitute corrections must be a .l6 or .rtcm3 file: %s", p)
 		} else {
 			inputs = append(inputs, in)
 		}
 	}
 	if period.Start.IsZero() && strings.Contains(strings.Join(j.Inputs, "\n")+j.SubstituteSSR, "%") {
-		r.Errorf("入力のファイル名に日付の記号(%%Y など)を使うときは、処理期間の始まり(-ts)を指定してください")
+		r.Errorf("input file names with date keywords (such as %%Y) need a start time (-ts)")
 		return nil, r.Err()
 	}
 	obs := 0
 	for i := range inputs {
 		in := &inputs[i]
 		if (in.kind == kindL6 || in.kind == kindRTCM3) && j.Config.Direction != config.Forward && j.Config.Mode != config.Single {
-			r.Errorf("%sの補正は時刻順にしか使えないため、pos1-soltype は forward にしてください: %s", kindName[in.kind], in.path)
+			r.Errorf("corrections in the %s can be used only in time order; set pos1-soltype to forward: %s", kindName[in.kind], in.path)
 			continue
 		}
 		if in.kind == kindStat || in.kind == kindSBAS {
-			r.Errorf("%sにはまだ対応していません: %s", kindName[in.kind], in.path)
+			r.Errorf("%s is not supported yet: %s", kindName[in.kind], in.path)
 			continue
 		}
 		end := period.End
@@ -162,7 +162,7 @@ func (j *Job) checkInputs(r *auxdata.Report) ([]input, error) {
 		for _, p := range paths.ReplacePeriod(in.path, period.Start, end) {
 			files := paths.Expand(p)
 			if len(files) == 0 {
-				r.Errorf("%sがありません: %s", in.guess(p, obs), p)
+				r.Errorf("%s not found: %s", in.guess(p, obs), p)
 			}
 			for _, f := range files {
 				if r.CheckFile(in.guess(f, obs), f) {
@@ -193,7 +193,7 @@ func (j *Job) load(inputs []input, r *auxdata.Report) (*data, error) {
 	overlap := func(what, path string, file, valid auxdata.Span) {
 		spans = append(spans, func(p auxdata.Span) { r.Overlap(what, path, file, valid, p) })
 	}
-	failed := func(what, path string, err error) { r.Errorf("%sが読めません: %s: %v", what, path, err) }
+	failed := func(what, path string, err error) { r.Errorf("cannot read %s: %s: %v", what, path, err) }
 
 	for i := range inputs {
 		in := &inputs[i]
@@ -221,7 +221,7 @@ func (j *Job) load(inputs []input, r *auxdata.Report) (*data, error) {
 					}
 				case rinex.ClockFile:
 					if n := len(x.Clocks); n == 0 {
-						r.Errorf("%sに値がありません: %s", nameClock, path)
+						r.Errorf("%s has no data: %s", nameClock, path)
 					} else {
 						s := auxdata.Span{Start: x.Clocks[0].Time, End: x.Clocks[n-1].Time}
 						overlap(nameClock, path, s, s.Extend(ephem.MaxAgePrecise))
@@ -232,7 +232,7 @@ func (j *Job) load(inputs []input, r *auxdata.Report) (*data, error) {
 					if first, last, ok := x.Nav.Span(j.Config.Systems); ok {
 						overlap(nameNav, path, auxdata.Span{Start: first, End: last}, auxdata.Span{Start: first, End: last})
 					} else {
-						r.Warnf("使う衛星系の放送暦がありません: %s", path)
+						r.Warnf("no broadcast ephemeris for the selected systems: %s", path)
 					}
 					broadcast.Eph = append(broadcast.Eph, x.Nav.Eph...)
 					broadcast.GLO = append(broadcast.GLO, x.Nav.GLO...)
@@ -243,7 +243,7 @@ func (j *Job) load(inputs []input, r *auxdata.Report) (*data, error) {
 				if err := auxdata.Parse(path, func(f io.Reader) error { return ephem.ReadSP3(f, &p) }); err != nil {
 					failed(kindName[in.kind], path, err)
 				} else if n := len(p.Orbits); n == 0 {
-					r.Errorf("%sに値がありません: %s", kindName[in.kind], path)
+					r.Errorf("%s has no data: %s", kindName[in.kind], path)
 				} else {
 					s := auxdata.Span{Start: p.Orbits[0].Time, End: p.Orbits[n-1].Time}
 					overlap(kindName[in.kind], path, s, s.Extend(ephem.MaxAgePrecise))
@@ -272,16 +272,16 @@ func (j *Job) load(inputs []input, r *auxdata.Report) (*data, error) {
 		}
 	}
 	if !sawNav && r.Errors == 0 {
-		r.Errorf("放送暦がありません。RINEXの航法ファイルを入力に加えてください")
+		r.Errorf("no broadcast ephemeris; add a RINEX navigation file to the inputs")
 	}
 
 	if j.Config.Mode.Relative() && rcv <= gnss.Rover+1 && r.Errors == 0 {
-		r.Errorf("相対測位には、ローバーの後に、%sを指定してください", nameBase)
+		r.Errorf("relative positioning needs a %s after the rover file", nameBase)
 	}
 	period, ok := j.period(d.obs)
 	if !ok {
 		if r.Errors == 0 {
-			r.Errorf("ローバーの観測がありません")
+			r.Errorf("no rover observations")
 		}
 		return nil, auxdata.ErrInput
 	}
@@ -350,7 +350,7 @@ func (j *Job) checkObservations(r *auxdata.Report, path string, x *rinex.Data, r
 	_ = auxdata.Parse(path, func(f io.Reader) error { _, err := all.Read(f, rinex.Options{Receiver: rcv}); return err })
 	n := len(all.Obs)
 	if n == 0 {
-		r.Errorf("%sに観測がありません: %s", what, path)
+		r.Errorf("%s has no observations: %s", what, path)
 		return
 	}
 	file := auxdata.Span{Start: all.Obs[0].Time, End: all.Obs[n-1].Time}
@@ -362,10 +362,10 @@ func (j *Job) checkObservations(r *auxdata.Report, path string, x *rinex.Data, r
 		asked.End = file.End
 	}
 	if asked.Start.Sub(file.End) <= 0 && asked.End.Sub(file.Start) >= 0 {
-		r.Errorf("%sに、処理期間 %v の観測がありません: %s", what, asked, path)
+		r.Errorf("%s has no observations in the processing period %v: %s", what, asked, path)
 		return
 	}
-	r.Errorf("%sが処理期間外です: %s\n       ファイル %v\n       処理期間 %v", what, path, file, asked)
+	r.Errorf("%s is outside the processing period: %s\n       file   %v\n       period %v", what, path, file, asked)
 }
 
 // obsInterval は、観測の間隔(s)を、最初の2つのエポックから求める。
@@ -385,10 +385,10 @@ func (j *Job) checkCorrection(r *auxdata.Report, in *input, path string, period 
 	s, ok, err := correctionSpan(path, j.Config.RTCMOpt, period.Start)
 	switch {
 	case err != nil:
-		r.Errorf("%sが読めません: %s: %v", kindName[in.kind], path, err)
+		r.Errorf("cannot read %s: %s: %v", kindName[in.kind], path, err)
 		return
 	case !ok:
-		r.Errorf("%sに補正がありません: %s", kindName[in.kind], path)
+		r.Errorf("%s has no corrections: %s", kindName[in.kind], path)
 		return
 	}
 	if len(in.files) == 1 { // 時刻ごとに切り替えるファイルは、それぞれが一部だけを覆う

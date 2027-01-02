@@ -29,7 +29,7 @@ func parseAddress(path string) (a address) {
 // checkPort は、ポートの番号が正しいことを確かめる。
 func checkPort(s, path string) error {
 	if n, err := strconv.Atoi(s); err != nil || n < 0 || n > 65535 {
-		return fmt.Errorf("ポートの番号が正しくありません: %q", path)
+		return fmt.Errorf("invalid port number: %q", path)
 	}
 	return nil
 }
@@ -48,7 +48,7 @@ func parseFilePath(path string) (f filePath, err error) {
 	parts := strings.Split(path, "::")
 	f = filePath{path: parts[0], speed: 1, posSize: 4}
 	for _, p := range parts[1:] {
-		bad := func() error { return fmt.Errorf("ファイルの指定 ::%s を読めません: %s", p, path) }
+		bad := func() error { return fmt.Errorf("invalid file option ::%s: %s", p, path) }
 		if p == "" {
 			return f, bad()
 		}

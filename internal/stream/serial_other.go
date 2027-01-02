@@ -4,7 +4,7 @@ package stream
 
 import "errors"
 
-var errSerial = errors.New("シリアルは Linux だけで使えます")
+var errSerial = errors.New("serial ports are supported only on Linux")
 
 func validRate(int) bool                   { return true }
 func openDevice(*serialPath) (conn, error) { return nil, errSerial }

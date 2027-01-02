@@ -24,23 +24,24 @@ import (
 
 const version = "rtkrcv(gRTKLIB ver.0.1.0)"
 
-const usage = `使い方: rtkrcv [オプション]...
+const usage = `usage: rtkrcv [option]...
 
- -s           起動と同時に運転を始める
- -p port      telnet で操作するためのポート [-d の端末で操作]
- -m port      解を送るモニターのポート
- -d dev       操作に使う端末 [/dev/tty]
- -o file      設定ファイル [rtkrcv.conf]
- -w pwd       telnet のパスワード ("": なし)
- -r level     統計のファイルの出力 (0:なし,1:状態,2:残差) [0]
- -t level     記録の詳しさ (0:なし,1:誤り,2:警告,3以上:すべて) [0]
- -opkf level  PPP の状態を file-pppkf に出力 (0:なし,1:値,2:値と分散,
-              3:さらに最後の共分散行列) [0]
- -sta sta     観測点の名前
- -rst ds ts   週を決める基準の日時 (ds=y/m/d ts=h:m:s)
- -ignsync     記録したファイルの時刻を互いに合わせない
- -virtual     記録したファイルを、待たずに記録の順に処理して終わる。端末は使わない
- -v, -ver     版を表示
+ -s           start positioning on program startup
+ -p port      port for the telnet console [console on the -d terminal]
+ -m port      port for the solution monitor
+ -d dev       terminal for the console [/dev/tty]
+ -o file      configuration file [rtkrcv.conf]
+ -w pwd       telnet password ("": none)
+ -r level     output statistics file (0:off,1:states,2:residuals) [0]
+ -t level     log level (0:off,1:errors,2:warnings,3 or more:all) [0]
+ -opkf level  output PPP states to file-pppkf (0:off,1:values,2:values and variances,
+              3:also the final covariance matrix) [0]
+ -sta sta     station name
+ -rst ds ts   reference date and time to resolve the week (ds=y/m/d ts=h:m:s)
+ -ignsync     do not synchronize the times of recorded files
+ -virtual     process recorded files in recorded order without waiting, then exit.
+              The console is not used
+ -v, -ver     print version
 `
 
 const (
@@ -99,10 +100,10 @@ func parse(args []string) (f flags, err error) {
 			continue
 		}
 		if i+2 >= len(args) {
-			return f, errors.New("-rst には日付と時刻を指定してください")
+			return f, errors.New("-rst needs a date and a time")
 		}
 		if f.when, err = gtime.ParseCalendar(strings.ReplaceAll(args[i+1], "/", " ") + " " + strings.ReplaceAll(args[i+2], ":", " ")); err != nil {
-			return f, fmt.Errorf("-rst の日時を読めません: %w", err)
+			return f, fmt.Errorf("-rst: invalid date or time: %w", err)
 		}
 		i += 2
 	}
@@ -110,15 +111,15 @@ func parse(args []string) (f flags, err error) {
 		if errors.Is(err, flag.ErrHelp) {
 			return f, err
 		}
-		return f, fmt.Errorf("引数が正しくありません。-h で使い方を表示します: %w", err)
+		return f, fmt.Errorf("invalid argument (-h for help): %w", err)
 	}
 	if s.NArg() > 0 {
-		return f, fmt.Errorf("引数が正しくありません。-h で使い方を表示します: %s", s.Arg(0))
+		return f, fmt.Errorf("invalid argument (-h for help): %s", s.Arg(0))
 	}
 	s.Visit(func(x *flag.Flag) { f.setPassword = f.setPassword || x.Name == "w" })
 	for _, p := range [2]int{f.port, f.monitor} {
 		if p < 0 || p > 65535 {
-			return f, fmt.Errorf("ポートの番号が正しくありません: %d", p)
+			return f, fmt.Errorf("invalid port number: %d", p)
 		}
 	}
 	return f, nil
@@ -169,7 +170,7 @@ func start(args []string, stdout, stderr io.Writer) error {
 	if f.monitor > 0 {
 		m, closeMonitor, err := console.OpenMonitor(f.monitor)
 		if err != nil {
-			return fmt.Errorf("モニターのポートを開けません: %w", err)
+			return fmt.Errorf("cannot open monitor port: %w", err)
 		}
 		defer closeMonitor()
 		app.Options.Monitor, app.MonitorPort = m, f.monitor
@@ -177,16 +178,16 @@ func start(args []string, stdout, stderr io.Writer) error {
 	var l net.Listener
 	if f.port > 0 {
 		if l, err = net.Listen("tcp", fmt.Sprintf(":%d", f.port)); err != nil {
-			return fmt.Errorf("操作のポートを開けません: %w", err)
+			return fmt.Errorf("cannot open console port: %w", err)
 		}
 		if console.WeakPassword(cfg) {
-			fmt.Fprintln(stderr, "warning: telnet のパスワードが無いか既定値のままなので、つながる人は誰でも操作できます(-w か console-passwd で設定します)")
+			fmt.Fprintln(stderr, "warning: telnet password is empty or the default, so anyone who can connect can control rtkrcv (set it with -w or console-passwd)")
 		}
 	}
 	if f.start {
 		// 設定や入力の問題は表示してある。端末から直して始められるので、そのまま続ける。
 		if err := app.Start(stderr); err != nil {
-			fmt.Fprintln(stderr, "error: 運転を始められません:", err)
+			fmt.Fprintln(stderr, "error: cannot start positioning:", err)
 		}
 	}
 	err = app.Run(ctx, l, f.device)
@@ -216,7 +217,7 @@ func replay(ctx context.Context, app *console.App, stderr io.Writer) error {
 	return err
 }
 
-// loadNav は、前の運転の終わりに書いた航法データを読む。
+// loadNav は、前の測位の終わりに書いた航法データを読む。
 func loadNav(k *rtserver.Keep, stderr io.Writer) {
 	f, err := os.Open(navFile)
 	if errors.Is(err, os.ErrNotExist) {
@@ -227,14 +228,14 @@ func loadNav(k *rtserver.Keep, stderr io.Writer) {
 		err = k.Nav.Load(f)
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "warning: 航法データを読めません: %v\n", err)
+		fmt.Fprintf(stderr, "warning: cannot read navigation data: %v\n", err)
 	}
 }
 
 func saveNav(k *rtserver.Keep) error {
 	f, err := os.Create(navFile)
 	if err != nil {
-		return fmt.Errorf("航法データを書けません: %w", err)
+		return fmt.Errorf("cannot write navigation data: %w", err)
 	}
 	err = k.Nav.Save(f)
 	if e := f.Close(); err == nil {

@@ -24,10 +24,10 @@ func parseSerialPath(path string) (p serialPath, err error) {
 	f := strings.Split(rest, ":")
 	p = serialPath{device: f[0], rate: 9600, bits: 8, parity: 'N', stop: 1, tcp: tcp}
 	bad := func(what string) (serialPath, error) {
-		return p, fmt.Errorf("シリアルの%sが正しくありません: %q", what, path)
+		return p, fmt.Errorf("invalid serial %s: %q", what, path)
 	}
 	if p.device == "" {
-		return bad("ポートの名前")
+		return bad("port name")
 	}
 	if !strings.HasPrefix(p.device, "/") {
 		p.device = "/dev/" + p.device
@@ -40,7 +40,7 @@ func parseSerialPath(path string) (p serialPath, err error) {
 	}
 	if s := at(1); s != "" {
 		if p.rate, err = strconv.Atoi(s); err != nil || !validRate(p.rate) {
-			return bad("速さ")
+			return bad("bit rate")
 		}
 	}
 	switch at(2) {
@@ -48,28 +48,28 @@ func parseSerialPath(path string) (p serialPath, err error) {
 	case "7":
 		p.bits = 7
 	default:
-		return bad("データのビット数")
+		return bad("data bits")
 	}
 	switch s := strings.ToUpper(at(3)); s {
 	case "":
 	case "N", "E", "O":
 		p.parity = s[0]
 	default:
-		return bad("パリティ")
+		return bad("parity")
 	}
 	switch at(4) {
 	case "", "1":
 	case "2":
 		p.stop = 2
 	default:
-		return bad("ストップビット")
+		return bad("stop bits")
 	}
 	switch at(5) {
 	case "", "off":
 	case "rts":
 		p.rts = true
 	default:
-		return bad("フロー制御")
+		return bad("flow control")
 	}
 	if tcp != "" {
 		if err := checkPort(tcp, path); err != nil {
@@ -119,7 +119,7 @@ func openSerial(path string, o Options) (port, error) {
 // setRate は、通信の速さを変える。
 func (s *serial) setRate(rate int) error {
 	if !validRate(rate) {
-		return fmt.Errorf("シリアルの速さが正しくありません: %d", rate)
+		return fmt.Errorf("invalid serial bit rate: %d", rate)
 	}
 	s.mu.Lock()
 	s.path.rate = rate

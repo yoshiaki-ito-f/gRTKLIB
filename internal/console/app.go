@@ -1,4 +1,4 @@
-// Package console は、rtkrcv の運転を端末と telnet から操作する。
+// Package console は、rtkrcv の測位を端末と telnet から操作する。
 package console
 
 import (
@@ -29,7 +29,7 @@ type App struct {
 	Options     rtserver.Options
 	MonitorPort int
 
-	mu       sync.Mutex // 設定と運転の開始、停止
+	mu       sync.Mutex // 設定と測位の開始、停止
 	cfg      *config.Config
 	modified map[string]bool // 始め直すまで効かない、変えた項目
 	server   *rtserver.Server
@@ -44,16 +44,16 @@ func NewApp(program, path string, cfg *config.Config, o rtserver.Options) *App {
 	return &App{Program: program, ConfigPath: path, cfg: cfg, Options: o, modified: map[string]bool{}}
 }
 
-var errRunning = errors.New("すでに運転しています")
+var errRunning = errors.New("already running")
 
-// Start は、いまの設定で運転を始める。問題は w に書く。
+// Start は、いまの設定で測位を始める。問題は w に書く。
 func (a *App) Start(w io.Writer) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.isRunning() {
 		return errRunning
 	}
-	if a.running { // 自分で終わった運転の後始末
+	if a.running { // 自分で終わった測位の後始末
 		_ = a.server.Stop()
 		a.running = false
 	}
@@ -80,7 +80,7 @@ func (a *App) isRunning() bool {
 	}
 }
 
-// Stop は、運転を止める。運転していなければ false を返す。
+// Stop は、測位を止める。測位していなければ false を返す。
 func (a *App) Stop() (bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -91,14 +91,14 @@ func (a *App) Stop() (bool, error) {
 	return true, a.server.Stop()
 }
 
-// state は、最後の運転と、運転中かどうかと、いまの設定を返す。
+// state は、最後の測位と、測位中かどうかと、いまの設定を返す。
 func (a *App) state() (s *rtserver.Server, running bool, c config.Config) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.server, a.isRunning(), *a.cfg
 }
 
-// Done は、運転が終わると閉じる。運転していなければ nil。
+// Done は、測位が終わると閉じる。測位していなければ nil。
 func (a *App) Done() <-chan struct{} {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -116,7 +116,7 @@ func (a *App) Run(ctx context.Context, listener net.Listener, device string) err
 	if listener == nil {
 		t, err := openTTY(device)
 		if err != nil {
-			return fmt.Errorf("端末を開けません: %w", err)
+			return fmt.Errorf("cannot open terminal: %w", err)
 		}
 		a.serve(ctx, newTerminal(t, false))
 	} else {

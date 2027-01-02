@@ -216,7 +216,7 @@ func dial(ctx context.Context, addr string) (net.Conn, error) {
 func openTCPClient(path string, mode Mode, o Options) (port, error) {
 	a := parseAddress(path)
 	if a.host == "" || a.port == "" {
-		return nil, fmt.Errorf("接続先を host:port の形で指定してください: %q", path)
+		return nil, fmt.Errorf("address must be host:port: %q", path)
 	}
 	if err := checkPort(a.port, path); err != nil {
 		return nil, err
@@ -251,14 +251,14 @@ type server struct {
 func openServer(path string, mode Mode, accept func(net.Conn) bool) (*server, error) {
 	a := parseAddress(path)
 	if a.port == "" {
-		return nil, fmt.Errorf("待ち受けるポートを :port の形で指定してください: %q", path)
+		return nil, fmt.Errorf("listening port must be :port: %q", path)
 	}
 	if err := checkPort(a.port, path); err != nil {
 		return nil, err
 	}
 	l, err := net.Listen("tcp", ":"+a.port)
 	if err != nil {
-		return nil, fmt.Errorf("ポート %s で待ち受けられません: %w", a.port, err)
+		return nil, fmt.Errorf("cannot listen on port %s: %w", a.port, err)
 	}
 	s := &server{l: l, accept: accept, done: make(chan struct{}), links: map[*link]string{}}
 	if mode == Read {

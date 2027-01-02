@@ -62,7 +62,7 @@ func TestLive(t *testing.T) {
 	l.PutEphemeris(eph("E01", 7, 600, 0))
 	check(&l.Store, "E01", 7, 6, 5)
 	l.Restart()
-	l.PutEphemeris(eph("G01", 3, 14400, 0)) // 前の運転のものは必ず差し替える
+	l.PutEphemeris(eph("G01", 3, 14400, 0)) // 前の測位のものは必ず差し替える
 	check(&l.Store, "G01", 3, 3)
 
 	for _, c := range []struct {

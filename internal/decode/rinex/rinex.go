@@ -14,7 +14,7 @@ import (
 )
 
 // ErrFormat は、RINEX ではないファイル。
-var ErrFormat = errors.New("RINEX の見出しがありません")
+var ErrFormat = errors.New("no RINEX header")
 
 // Options は読み方の指定。
 type Options struct {
@@ -113,7 +113,7 @@ func (d *Data) Read(r io.Reader, opt Options) (Kind, error) {
 	case 'C':
 		dec.clocks()
 	default:
-		return 0, fmt.Errorf("%w: 種類 %q には対応していません", ErrFormat, dec.kind)
+		return 0, fmt.Errorf("%w: unsupported file type %q", ErrFormat, dec.kind)
 	}
 	return kind, dec.sc.err
 }

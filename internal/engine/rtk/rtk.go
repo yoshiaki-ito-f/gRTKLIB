@@ -39,18 +39,18 @@ const (
 
 // 解けない理由。
 var (
-	ErrNoBase     = errors.New("基準局の観測がありません")
-	errBasePos    = errors.New("基準局の位置がありません")
-	errAge        = errors.New("基準局の観測が古すぎます")
-	errNoCommon   = errors.New("移動局と基準局に共通の衛星がありません")
-	errNoPosition = errors.New("移動局の位置の初期値がありません")
-	errFew        = errors.New("二重差を作れる衛星が足りません")
+	ErrNoBase     = errors.New("no base station observations")
+	errBasePos    = errors.New("no base station position")
+	errAge        = errors.New("base station observations are too old")
+	errNoCommon   = errors.New("no common satellites between rover and base station")
+	errNoPosition = errors.New("no initial rover position")
+	errFew        = errors.New("not enough satellites for double differences")
 )
 
 // Check は、相対測位では解けない設定を調べる。
 func Check(cfg *config.Config) error {
 	if cfg.Iono == config.IonoFree && cfg.NumFreq < 2 {
-		return errors.New("相対測位で pos1-ionoopt=dual-freq(電離層フリー結合)を使うには、2つ以上の周波数が要ります。pos1-frequency を l1+2 以上にしてください")
+		return errors.New("relative positioning with pos1-ionoopt=dual-freq (ionosphere-free combination) needs two or more frequencies; set pos1-frequency to l1+2 or more")
 	}
 	return nil
 }
@@ -240,7 +240,7 @@ func (s *Solver) prepare(obs []gnss.Observation, sats []spp.Satellite) {
 func (s *Solver) locateBase(ref []gnss.Observation, nav navstore.View, sol *solution.Solution) error {
 	var b solution.Solution
 	if _, err := s.base.Solve(ref, nav, &b); err != nil {
-		return fmt.Errorf("基準局の単独測位ができません: %w", err)
+		return fmt.Errorf("single positioning of the base station failed: %w", err)
 	}
 	sol.Age = float32(sol.Time.Sub(b.Time))
 	if math.Abs(float64(sol.Age)) > maxBaseSkew {
@@ -372,7 +372,7 @@ func (s *Solver) estimate(sol *solution.Solution) error {
 			}
 		}
 		if err := s.filter.UpdateCov(s.work, &s.dd.obs, s.dd.covariance()); err != nil {
-			return fmt.Errorf("観測更新ができません: %w", err)
+			return fmt.Errorf("measurement update failed: %w", err)
 		}
 		posterior = (s.work.Var(keyPos) + s.work.Var(keyPos+1) + s.work.Var(keyPos+2)) / 3
 	}

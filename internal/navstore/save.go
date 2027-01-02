@@ -24,7 +24,7 @@ func (e *GLOEphemeris) saved() (ints []*int, times []*gtime.Time, reals []*float
 		[]*float64{&p[0], &p[1], &p[2], &v[0], &v[1], &v[2], &a[0], &a[1], &a[2], &e.TauN, &e.GammaN, &e.DTauN}, nil
 }
 
-// Save は、次の運転の始めに使うため、いまの放送暦と GPS の電離層と UTC の係数を書く。
+// Save は、次の測位の始めに使うため、いまの放送暦と GPS の電離層と UTC の係数を書く。
 func (l *Live) Save(w io.Writer) error {
 	b := l.Current(false)
 	out := bufio.NewWriter(w)

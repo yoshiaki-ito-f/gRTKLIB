@@ -196,13 +196,13 @@ func pow10(n int) float64 {
 func ParseCalendar(s string) (Time, error) {
 	f := strings.Fields(s)
 	if len(f) < 6 {
-		return Time{}, fmt.Errorf("gtime: %q: 年月日時分秒の6個が必要です", s)
+		return Time{}, fmt.Errorf("gtime: %q: six values (year, month, day, hour, minute, second) are required", s)
 	}
 	var v [6]float64
 	for i := range v {
 		x, err := strconv.ParseFloat(f[i], 64)
 		if err != nil || math.IsNaN(x) || math.Abs(x) > 1e6 {
-			return Time{}, fmt.Errorf("gtime: %q: 数値として読めません: %q", s, f[i])
+			return Time{}, fmt.Errorf("gtime: %q: not a number: %q", s, f[i])
 		}
 		v[i] = x
 	}
@@ -215,7 +215,7 @@ func ParseCalendar(s string) (Time, error) {
 	}
 	t := Date(int(v[0]), int(v[1]), int(v[2]), int(v[3]), int(v[4]), v[5])
 	if t.IsZero() {
-		return t, fmt.Errorf("gtime: %q: 範囲外の日付です", s)
+		return t, fmt.Errorf("gtime: %q: date out of range", s)
 	}
 	return t, nil
 }

@@ -11,7 +11,7 @@ import (
 )
 
 // ErrInput は、入力に問題があって処理を始めなかったことを示す。内容は表示してある。
-var ErrInput = errors.New("入力に問題があるため、処理を始めませんでした")
+var ErrInput = errors.New("not started because of input problems")
 
 // Report は、入力の問題を表示する。
 type Report struct {
@@ -49,15 +49,15 @@ func (r *Report) Overlap(what, path string, file, valid, period Span) {
 	const tolerance = 1
 	switch {
 	case valid.End.Sub(period.Start) < 0 || valid.Start.Sub(period.End) > 0:
-		r.Errorf("%sが処理期間外です: %s\n       ファイル %v\n       処理期間 %v", what, path, file, period)
+		r.Errorf("%s is outside the processing period: %s\n       file   %v\n       period %v", what, path, file, period)
 	case valid.Start.Sub(period.Start) > tolerance:
-		r.Warnf("%sが %v の分だけ足りません: %s", what, Span{period.Start, valid.Start}, path)
+		r.Warnf("%s does not cover %v: %s", what, Span{period.Start, valid.Start}, path)
 		if valid.End.Sub(period.End) >= -tolerance {
 			return
 		}
 		fallthrough
 	case valid.End.Sub(period.End) < -tolerance:
-		r.Warnf("%sが %v の分だけ足りません: %s", what, Span{valid.End, period.End}, path)
+		r.Warnf("%s does not cover %v: %s", what, Span{valid.End, period.End}, path)
 	}
 }
 
@@ -85,6 +85,6 @@ func DateOfName(name string) (gtime.Time, bool) {
 func (r *Report) CheckName(what, path, base string, period Span) {
 	d, ok := DateOfName(base)
 	if ok && (d.Add(86400).Sub(period.Start) <= 0 || d.Sub(period.End) > 0) {
-		r.Warnf("%sのファイル名の日付が、処理期間 %v と違います: %s\n         週番号を持たないファイルなので、中身では確かめられません", what, period, path)
+		r.Warnf("date in the name of the %s does not match the processing period %v: %s\n         the file has no week number, so its contents cannot be checked", what, period, path)
 	}
 }

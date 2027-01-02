@@ -65,10 +65,10 @@ func (s *Server) publish() {
 // Status は、最後に公開した写しを返す。
 func (s *Server) Status() *Status { return s.status.Load() }
 
-// Began は、運転を始めた時刻を返す。
+// Began は、測位を始めた時刻を返す。
 func (s *Server) Began() time.Time { return s.began }
 
-// Config は、この運転の設定を返す。書き換えてはならない。
+// Config は、この測位の設定を返す。書き換えてはならない。
 func (s *Server) Config() *config.Config { return s.cfg }
 
 // TakeSolutions は、前に呼んだ後に求めた解を返す。多すぎれば、古いものだけが残っている。

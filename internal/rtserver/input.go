@@ -82,7 +82,7 @@ func (s *Server) receive(in *input, b []byte) {
 func (s *Server) decode(in *input, b []byte) (n int) {
 	defer func() {
 		if e := recover(); e != nil {
-			s.logf(Error, "input%d のデータの処理中に内部の誤りが起きたため、解読器と測位計算を作り直しました: %v\n%s", in.index+1, e, debug.Stack())
+			s.logf(Error, "internal error while processing input%d data; decoder and positioning were reset: %v\n%s", in.index+1, e, debug.Stack())
 			in.counts.Errors++
 			in.opt.Time = s.clock.GPST()
 			in.dec = newDecoder(in.format, in.opt)
@@ -241,7 +241,7 @@ func (s *Server) receivePath(in *input, b []byte) {
 		}
 		var p navstore.Precise
 		if err := auxdata.Parse(name, func(f io.Reader) error { return ephem.ReadSP3(f, &p) }); err != nil || len(p.Orbits) == 0 {
-			s.logf(Error, "精密暦のファイルを読めません: %s: %v", name, err)
+			s.logf(Error, "cannot read precise ephemeris file: %s: %v", name, err)
 			in.counts.Errors++
 			continue
 		}
@@ -273,6 +273,6 @@ func (s *Server) pump(i int, st *stream.Stream, start string) {
 
 func (s *Server) command(i int, st *stream.Stream, text string) {
 	if err := st.SendCommand(s.ctx, text); err != nil && s.ctx.Err() == nil {
-		s.logf(Warning, "input%d に命令を送れません: %v", i+1, err)
+		s.logf(Warning, "cannot send command to input%d: %v", i+1, err)
 	}
 }

@@ -22,28 +22,29 @@ const (
 	escBold  = "\033[1m"
 )
 
-const helpText = `start                 : 運転を始める
-stop                  : 運転を止める
-restart               : 運転を始め直す
-solution [cycle]      : 解を表示
-status [cycle]        : 処理の状態を表示
-satellite [-n] [cycle]: 衛星の状態を表示
-observ [-n] [cycle]   : 観測を表示
-navidata [cycle]      : 航法データを表示
-stream [cycle]        : 入出力の状態を表示
-ssr [cycle]           : SSR の補正を表示
-error                 : 誤りと警告を表示
-option [opt]          : 設定を表示
-set opt [val]         : 設定を変える
-load [file]           : 設定をファイルから読む
-save [file]           : 設定をファイルに書く
-log [file|off]        : 端末の記録を始める、止める
-help|? [path]         : この説明か、入出力のパスの書き方を表示
-exit|ctr-D            : 端末を終わる(telnet だけ)
-shutdown              : rtkrcv を終わる
-!command [arg...]     : シェルの命令を実行する
+const helpText = `start                 : start positioning
+stop                  : stop positioning
+restart               : restart positioning
+solution [cycle]      : show solutions
+status [cycle]        : show processing status
+satellite [-n] [cycle]: show satellite status
+observ [-n] [cycle]   : show observations
+navidata [cycle]      : show navigation data
+stream [cycle]        : show stream status
+ssr [cycle]           : show SSR corrections
+error                 : show errors and warnings
+option [opt]          : show options
+set opt [val]         : set an option
+load [file]           : load options from a file
+save [file]           : save options to a file
+log [file|off]        : start or stop logging the console
+help|? [path]         : show this help, or the stream path formats
+exit|ctr-D            : close the console (telnet only)
+shutdown              : shut down rtkrcv
+!command [arg...]     : execute a shell command
 
-cycle は表示を繰り返す間隔(秒)。Ctrl-C で止める。-n は周波数の数、-GREJCIS は衛星系。
+cycle is the refresh interval in seconds; Ctrl-C stops it. -n is the number of
+frequencies, and -GREJCIS selects satellite systems.
 `
 
 const pathText = `serial   : port[:bit_rate[:byte[:parity(n|o|e)[:stopb[:fctr(off|rts)]]]]][#port]
@@ -101,7 +102,7 @@ func (s *session) run() {
 			}
 		}
 		if found < 0 {
-			s.printf("知らない命令です: %s\n", args[0])
+			s.printf("unknown command: %s\n", args[0])
 			continue
 		}
 		commands[found].run(s, args)
@@ -135,7 +136,7 @@ func (s *session) login() bool {
 		if !s.wait(time.Second) { // 総当たりを遅くする
 			return false
 		}
-		s.printf("パスワードが違います\n")
+		s.printf("invalid password\n")
 	}
 }
 
@@ -144,7 +145,7 @@ func (s *session) confirm(path string) bool {
 	if st, err := os.Stat(path); err != nil || !st.Mode().IsRegular() {
 		return true
 	}
-	s.printf("%s を上書きしますか? (y/n): ", path)
+	s.printf("overwrite %s? (y/n): ", path)
 	a, ok := s.readLine()
 	return ok && !s.brk && strings.HasPrefix(strings.ToLower(a), "y")
 }
@@ -159,7 +160,7 @@ func (s *session) begin() bool {
 		}
 	}
 	if err := s.Start(s); err != nil {
-		s.printf("運転を始められません: %v\n", err)
+		s.printf("cannot start positioning: %v\n", err)
 		return false
 	}
 	return true
@@ -167,18 +168,18 @@ func (s *session) begin() bool {
 
 func (s *session) start([]string) {
 	if s.begin() {
-		s.printf("運転を始めました\n")
+		s.printf("positioning started\n")
 	}
 }
 
 func (s *session) end() {
 	switch was, err := s.Stop(); {
 	case err != nil:
-		s.printf("運転を止めました: %v\n", err)
+		s.printf("positioning stopped: %v\n", err)
 	case was:
-		s.printf("運転を止めました\n")
+		s.printf("positioning stopped\n")
 	default:
-		s.printf("運転していません\n")
+		s.printf("positioning is not running\n")
 	}
 }
 
@@ -283,12 +284,12 @@ func (s *session) option(args []string) {
 
 func (s *session) change(args []string) {
 	if len(args) < 2 {
-		s.printf("設定の項目を指定してください\n")
+		s.printf("specify an option\n")
 		return
 	}
 	it := findItem(args[1])
 	if it == nil {
-		s.printf("知らない項目です: %s\n", args[1])
+		s.printf("unknown option: %s\n", args[1])
 		return
 	}
 	value := strings.Join(args[2:], " ")
@@ -300,12 +301,12 @@ func (s *session) change(args []string) {
 		}
 	}
 	if err := s.set(it.Name, value); err != nil {
-		s.printf("値が正しくありません: %s: %v\n", it.Name, err)
+		s.printf("invalid value: %s: %v\n", it.Name, err)
 		return
 	}
-	s.printf("%s を変えました", it.Name)
+	s.printf("option %s changed", it.Name)
 	if !strings.HasPrefix(it.Name, "console") {
-		s.printf("。restart で有効になります")
+		s.printf(". restart to enable it")
 	}
 	s.printf("\n")
 }
@@ -324,10 +325,10 @@ func (s *session) loadFile(args []string) {
 		s.printf("warning: %v\n", w)
 	}
 	if err != nil {
-		s.printf("設定を読めません: %v\n", err)
+		s.printf("cannot load options: %v\n", err)
 		return
 	}
-	s.printf("%s から設定を読みました。restart で有効になります\n", path)
+	s.printf("options loaded from %s. restart to enable them\n", path)
 }
 
 func (s *session) saveFile(args []string) {
@@ -336,20 +337,20 @@ func (s *session) saveFile(args []string) {
 		return
 	}
 	if err := s.save(path); err != nil {
-		s.printf("設定を書けません: %v\n", err)
+		s.printf("cannot save options: %v\n", err)
 		return
 	}
-	s.printf("%s に設定を書きました\n", path)
+	s.printf("options saved to %s\n", path)
 }
 
 func (s *session) record(args []string) {
 	if len(args) < 2 {
-		s.printf("記録するファイルを指定してください\n")
+		s.printf("specify a log file\n")
 		return
 	}
 	if args[1] == "off" {
 		s.closeLog()
-		s.printf("記録を止めました\n")
+		s.printf("log stopped\n")
 		return
 	}
 	if !s.confirm(args[1]) {
@@ -357,12 +358,12 @@ func (s *session) record(args []string) {
 	}
 	f, err := os.Create(args[1])
 	if err != nil {
-		s.printf("記録を始められません: %v\n", err)
+		s.printf("cannot start log: %v\n", err)
 		return
 	}
 	s.closeLog()
 	s.log = f
-	s.printf("記録を始めました: %s\n", args[1])
+	s.printf("log started: %s\n", args[1])
 }
 
 func (s *session) help(args []string) {
@@ -377,10 +378,10 @@ func (s *session) exit([]string) { s.quit = s.remote }
 
 func (s *session) halt(args []string) {
 	if args[0] != "shutdown" { // 短い形では終わらせない
-		s.printf("終わるときは、shutdown と入力してください\n")
+		s.printf("type the full word shutdown to exit rtkrcv\n")
 		return
 	}
-	s.printf("rtkrcv を終わります\n")
+	s.printf("rtkrcv shutting down\n")
 	s.quit = true
 	s.shutdown()
 }
@@ -391,13 +392,13 @@ func (s *session) shell(cmd string) {
 		return
 	}
 	if _, _, c := s.state(); s.remote && WeakPassword(&c) {
-		s.printf("パスワードが無いか既定値のままの telnet では、シェルの命令を実行できません\n")
+		s.printf("shell commands are not allowed over telnet while the password is empty or the default\n")
 		return
 	}
 	c := exec.Command("/bin/sh", "-c", cmd)
 	r, w, err := os.Pipe()
 	if err != nil {
-		s.printf("命令を実行できません: %v\n", err)
+		s.printf("cannot execute command: %v\n", err)
 		return
 	}
 	defer r.Close()
@@ -405,7 +406,7 @@ func (s *session) shell(cmd string) {
 	err = c.Start()
 	w.Close()
 	if err != nil {
-		s.printf("命令を実行できません: %v\n", err)
+		s.printf("cannot execute command: %v\n", err)
 		return
 	}
 	lines := make(chan []byte)
@@ -440,6 +441,6 @@ func (s *session) shell(cmd string) {
 	}
 	close(stop)
 	if err := c.Wait(); err != nil {
-		s.printf("命令が失敗しました: %v\n", err)
+		s.printf("command failed: %v\n", err)
 	}
 }

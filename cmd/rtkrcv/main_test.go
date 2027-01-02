@@ -29,15 +29,15 @@ func TestParse(t *testing.T) {
 
 func TestRunMessages(t *testing.T) {
 	for args, want := range map[string]string{
-		"-h":               "使い方: rtkrcv",
+		"-h":               "usage: rtkrcv",
 		"-ver":             version,
-		"-q":               "error: 引数が正しくありません",
-		"a.conf":           "error: 引数が正しくありません。-h で使い方を表示します: a.conf",
-		"-p x":             "error: 引数が正しくありません",
-		"-p 70000":         "error: ポートの番号が正しくありません: 70000",
-		"-rst 2026/8/5":    "error: -rst には日付と時刻",
-		"-rst a b":         "error: -rst の日時を読めません",
-		"-o /no/file.conf": "error: 設定ファイルを開けません: open /no/file.conf",
+		"-q":               "error: invalid argument",
+		"a.conf":           "error: invalid argument (-h for help): a.conf",
+		"-p x":             "error: invalid argument",
+		"-p 70000":         "error: invalid port number: 70000",
+		"-rst 2026/8/5":    "error: -rst needs a date and a time",
+		"-rst a b":         "error: -rst: invalid date or time",
+		"-o /no/file.conf": "error: cannot open configuration file: open /no/file.conf",
 	} {
 		var stdout, stderr strings.Builder
 		code := run(strings.Fields(args), &stdout, &stderr)

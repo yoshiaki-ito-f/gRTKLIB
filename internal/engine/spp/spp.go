@@ -37,7 +37,7 @@ const (
 )
 
 // ErrNoObservation は、観測が無いことを示す。
-var ErrNoObservation = errors.New("観測がありません")
+var ErrNoObservation = errors.New("no observations")
 
 // Tables は、処理の間に変わらないデータ。どれも nil でよい。
 type Tables struct {
@@ -316,7 +316,7 @@ func (s *Solver) position(obs []gnss.Observation, st []ephem.State, nav navstore
 		used := s.residuals(iter, obs, st, nav, &x, sats)
 		n := len(s.v)
 		if n < numParams {
-			return fmt.Errorf("衛星が足りません(%d機)", used)
+			return fmt.Errorf("not enough satellites (%d)", used)
 		}
 		for i := range n {
 			sig := math.Sqrt(s.vars[i])
@@ -326,7 +326,7 @@ func (s *Solver) position(obs []gnss.Observation, st []ephem.State, nav navstore
 			}
 		}
 		if err := mat.LeastSquares(s.h, s.v, numParams, n, dx[:], q[:]); err != nil {
-			return fmt.Errorf("最小二乗を解けません(衛星 %d 機): %w", used, err)
+			return fmt.Errorf("cannot solve least squares (%d satellites): %w", used, err)
 		}
 		for i := range x {
 			x[i] += dx[i]
@@ -350,7 +350,7 @@ func (s *Solver) position(obs []gnss.Observation, st []ephem.State, nav navstore
 		sol.Status = solution.Single
 		return nil
 	}
-	return fmt.Errorf("位置が %d 回の反復で収束しません", maxIter)
+	return fmt.Errorf("position did not converge in %d iterations", maxIter)
 }
 
 // validate は、残差のカイ二乗検定と、衛星の配置を確かめる。
@@ -358,7 +358,7 @@ func (s *Solver) validate(sats []Satellite) error {
 	sum := mat.Dot(s.v, s.v)
 	if n := len(s.v) - numParams; n > 0 && !s.cfg.NoChiTest {
 		if limit := chiSquare[min(n, len(chiSquare))-1]; sum > limit {
-			return fmt.Errorf("残差が大きすぎます(カイ二乗 %.1f、上限 %.1f)", sum, limit)
+			return fmt.Errorf("residuals too large (chi-square %.1f, limit %.1f)", sum, limit)
 		}
 	}
 	var dirs []coord.AzEl
@@ -368,7 +368,7 @@ func (s *Solver) validate(sats []Satellite) error {
 		}
 	}
 	if g := coord.ComputeDOP(dirs, s.cfg.ElMask).G; g <= 0 || g > s.cfg.MaxGDOP {
-		return fmt.Errorf("衛星の配置が悪すぎます(GDOP %.1f)", g)
+		return fmt.Errorf("poor satellite geometry (GDOP %.1f)", g)
 	}
 	return nil
 }

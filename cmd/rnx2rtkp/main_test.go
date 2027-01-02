@@ -47,21 +47,21 @@ func TestParse(t *testing.T) {
 
 func TestRunMessages(t *testing.T) {
 	for args, want := range map[string]string{
-		"-?":                 "使い方: rnx2rtkp",
+		"-?":                 "usage: rnx2rtkp",
 		"-ver":               version,
-		"-q a.obs":           "error: -q: 引数が正しくありません",
-		"-m x a.obs":         `error: -m の値 "x" を読めません`,
-		"-p 9 a.obs":         `error: -p の値 "9" を読めません`,
-		"-sys G,X a.obs":     `error: -sys の値 "G,X" を読めません`,
-		"-ts 2026/08/05":     "error: -ts の値がありません",
-		"-ts a b a.obs":      `error: -ts の値 "a b" を読めません`,
-		"-p 0 -opkf 1 a.obs": "error: -opkf は、PPP のモードでだけ使えます",
+		"-q a.obs":           "error: -q: invalid argument",
+		"-m x a.obs":         `error: -m: invalid value "x"`,
+		"-p 9 a.obs":         `error: -p: invalid value "9"`,
+		"-sys G,X a.obs":     `error: -sys: invalid value "G,X"`,
+		"-ts 2026/08/05":     "error: -ts: missing value",
+		"-ts a b a.obs":      `error: -ts: invalid value "a b"`,
+		"-p 0 -opkf 1 a.obs": "error: -opkf can be used only in PPP modes",
 		"-opkf 4 a.obs":      "error: -opkf",
 		"-sbfatt a a.obs":    "error: -sbfatt",
 		"-k /no/file a.obs":  "error: ",
-		"":                   "error: 入力ファイルがありません",
-		"-p 2 no.obs no.nav": "error: ローバーの観測ファイルがありません: no.obs",
-		"-p 0 no.obs no.nav": "error: 放送暦ファイルがありません: no.nav",
+		"":                   "error: no input files",
+		"-p 2 no.obs no.nav": "error: rover observation file not found: no.obs",
+		"-p 0 no.obs no.nav": "error: broadcast ephemeris file not found: no.nav",
 	} {
 		var stdout, stderr strings.Builder
 		code := run(strings.Fields(args), &stdout, &stderr)
