@@ -307,3 +307,65 @@ func TestMove(t *testing.T) {
 		t.Error("状態が欠けていても動かしました")
 	}
 }
+
+// TestStable は、桁落ちに強い共分散の更新が、桁落ちの無い問題では普通の更新と一致し、初期分散が
+// 観測誤差よりずっと大きい問題でも正しい分散を保つことを確かめる。
+func TestStable(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	build := func(big float64) (*State, *Obs, []float64) {
+		s, o := NewState(12), new(Obs)
+		for i := range 12 {
+			s.Init(Key(i), 1+r.Float64(), big)
+		}
+		s.Init(5, 0, 1) // 使わない状態
+		const m = 8
+		cov := make([]float64, m*m)
+		for i := range m {
+			o.Add(r.NormFloat64(), 2e-4, Coef{Key(i % 3), r.NormFloat64()}, Coef{4, 0.19}, Coef{Key(5 + i%7), -0.19})
+			for j := range m {
+				cov[i+j*m] = 1e-4
+			}
+			cov[i+i*m] = 2e-4
+		}
+		return s, o, cov
+	}
+	for range 20 {
+		s, o, cov := build(0.01)
+		for _, c := range [][]float64{cov, nil} {
+			a, b := NewState(12), NewState(12)
+			a.CopyFrom(s)
+			b.CopyFrom(s)
+			if (&Filter{}).UpdateCov(a, o, c) != nil || (&Filter{Stable: true}).UpdateCov(b, o, c) != nil {
+				t.Fatal("更新できません")
+			}
+			for i := range Key(12) {
+				if math.Abs(a.X(i)-b.X(i)) > 1e-9 {
+					t.Fatalf("状態 %d: %g、%g", i, a.X(i), b.X(i))
+				}
+				for j := range Key(12) {
+					if math.Abs(a.Cov(i, j)-b.Cov(i, j)) > 1e-11 || b.Cov(i, j) != b.Cov(j, i) {
+						t.Fatalf("共分散 %d,%d: %g、%g", i, j, a.Cov(i, j), b.Cov(i, j))
+					}
+				}
+			}
+		}
+	}
+
+	// 同じ状態を、差のある2つの観測で決める。事後の分散は、ほぼ観測誤差で決まる。
+	s, o := NewState(2), new(Obs)
+	s.Init(0, 1, 1e8)
+	s.Init(1, 1, 1e8)
+	o.Add(0, 1e-5, Coef{0, 1}, Coef{1, 1})
+	o.Add(0, 1e-5, Coef{0, 1}, Coef{1, -1})
+	f := Filter{Stable: true}
+	for range 3 {
+		if err := f.Update(s, o); err != nil {
+			t.Fatal(err)
+		}
+		s.AddVar(0, 1e8)
+	}
+	s.AddVar(0, -1e8)
+	if v := s.Var(1); math.Abs(v/(0.5e-5/3)-1) > 0.5 {
+		t.Errorf("分散 %g", v)
+	}
+}

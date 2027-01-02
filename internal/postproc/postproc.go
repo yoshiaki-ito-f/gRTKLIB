@@ -10,9 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine"
-	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/ppp"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
@@ -49,9 +47,6 @@ func (j *Job) Run() error {
 	}
 	if _, err := engine.NewSession(j.Config, new(engine.Reference)); err != nil {
 		return err
-	}
-	if j.Config.Mode.PPP() && j.Config.Direction != config.Forward {
-		return errors.New("PPP では、前向きの処理(pos1-soltype=forward)だけを使えます")
 	}
 	if j.FilterLevel > 0 {
 		if !j.Config.Mode.PPP() {
@@ -152,13 +147,14 @@ func (j *Job) open(d *data, r *report) (*output, error) {
 			}
 		}
 	}
-	_, err := o.sol.Write(j.header(d.obs))
+	_, err := o.sol.Write(j.header(d, o.w))
 	return o, err
 }
 
 // header は、解のファイルの見出しを作る。
-func (j *Job) header(obs []gnss.Observation) []byte {
+func (j *Job) header(d *data, w *solution.Writer) []byte {
 	var b []byte
+	obs := d.obs
 	c := j.Config
 	if c.Output.Format == config.FormatNMEA {
 		return nil
@@ -200,123 +196,17 @@ func (j *Job) header(obs []gnss.Observation) []byte {
 	if c.Output.OptionHeader {
 		b = solution.AppendOptions(b, c)
 	}
+	if c.Mode.Relative() && c.Mode != config.MovingBase {
+		b = append(w.AppendBase(append(b, "% ref pos    :"...), d.ref.Base.Pos), '\n')
+	}
 	if c.Output.Header || c.Output.OptionHeader {
 		b = append(b, "%\n"...)
 	}
 	return b
 }
 
-// epochTolerance は、同じエポックとみなす時刻の差(s)。
-const epochTolerance = 0.005
-
-// process は、エポックごとに測位して解を書く。
-func (j *Job) process(d *data, out *output) error {
-	s, err := engine.NewSession(j.Config, d.ref)
-	if err != nil {
-		return err
-	}
-	if _, err := out.sol.Write(out.w.AppendHeader(nil)); err != nil {
-		return err
-	}
-	var rec *ppp.Recorder
-	out.nfreq = 1
-	if j.Config.Mode.PPP() && j.Config.Iono != config.IonoFree {
-		out.nfreq = j.Config.NumFreq
-	}
-	if out.kf != nil {
-		rec = s.PPP().Recorder(j.FilterLevel)
-		if _, err := out.kf.Write(rec.AppendHeader(nil)); err != nil {
-			return err
-		}
-	}
-	var last *lastSolution
-	if j.Config.Output.StaticSingle && j.Config.Mode == config.PPPStatic {
-		last = new(lastSolution)
-	}
-	use := func(o *gnss.Observation) bool {
-		return o.Rcv == gnss.Rover && j.Config.Systems.Has(o.Sat.System()) && j.Config.ExclSats[o.Sat] != gnss.Exclude
-	}
-	var epoch []gnss.Observation
-	for i := 0; i < len(d.obs); {
-		if d.obs[i].Rcv != gnss.Rover {
-			i++
-			continue
-		}
-		t := d.obs[i].Time
-		epoch = epoch[:0]
-		for ; i < len(d.obs) && d.obs[i].Rcv == gnss.Rover && d.obs[i].Time.Sub(t) <= epochTolerance; i++ {
-			if use(&d.obs[i]) {
-				epoch = append(epoch, d.obs[i])
-			}
-		}
-		for _, c := range d.corrections {
-			if err := c.advance(t, d.nav); err != nil {
-				return err
-			}
-		}
-		if len(epoch) == 0 {
-			continue
-		}
-		res := s.Process(engine.Epoch{Rover: epoch}, d.nav)
-		if last != nil {
-			last.add(&res.Solution)
-		}
-		if err := out.write(j.Config, res, last == nil); err != nil {
-			return err
-		}
-		if rec != nil {
-			out.buf = rec.AppendEpoch(out.buf[:0], t)
-			if _, err := out.kf.Write(out.buf); err != nil {
-				return err
-			}
-		}
-	}
-	if last != nil && last.sol.Status != solution.None {
-		if _, err := out.sol.Write(out.w.AppendSolution(nil, &last.sol, coord.ECEF{})); err != nil {
-			return err
-		}
-	}
-	if rec != nil {
-		if _, err := out.kf.Write(rec.AppendTrailer(nil)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// lastSolution は、スタティックで1つだけ書く解(out-solstatic=single)。
-type lastSolution struct {
-	sol  solution.Solution
-	time gtime.Time // 最初の解の時刻
-}
-
-// add は、解の種類がこれまでより悪くなければ、s を採用する。
-func (l *lastSolution) add(s *solution.Solution) {
-	rank := [...]int{solution.None: 6, solution.Fix: 1, solution.Float: 2, solution.SBAS: 3, solution.DGPS: 4,
-		solution.Single: 5, solution.PPP: 1, solution.DeadReckoning: 6}
-	if s.Status == solution.None {
-		return
-	}
-	if l.time.IsZero() {
-		l.time = s.Time
-	}
-	if rank[s.Status] <= rank[l.sol.Status] {
-		l.sol = *s
-		l.sol.Time = l.time
-	}
-}
-
-// write は、1エポックの統計と、sol が真なら解を書く。
-func (o *output) write(c *config.Config, r *engine.Result, sol bool) error {
-	if r.Solution.Status == solution.None {
-		return nil
-	}
-	if sol {
-		o.buf = o.w.AppendSolution(o.buf[:0], &r.Solution, r.Base)
-		if _, err := o.sol.Write(o.buf); err != nil {
-			return err
-		}
-	}
+// writeStat は、1エポックの統計を書く。
+func (o *output) writeStat(c *config.Config, r *engine.Result) error {
 	if o.stat == nil || r.Stat == nil {
 		return nil
 	}

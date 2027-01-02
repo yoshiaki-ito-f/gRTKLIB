@@ -55,4 +55,22 @@ SCENARIOS = [
     s('ppp-car-instantaneous-mizu', 'pppar_mizu.conf', [MIZU, NAV, *L6], (D26, '00:40:00'), ['pos2-car=on', 'pos2-armode=instantaneous'], group='ppp-option'),
     s('ppp-sub-brdc-mizu', 'pppar_mizu.conf', [MIZU, NAV], (D26, '00:40:00'), ['pos1-subopt=brdc', 'pos2-uncorrbias=0', 'pos1-exclsats='], group='ppp-option'),
     s('ppp-sub-rt-mizu', 'pppar_mizu.conf', [MIZU, NAV], (D26, '00:40:00'), ['pos1-subopt=rt'], args=['-subssr', L6[0]], group='ppp-option'),
+    # 相対測位の設定違い
+    *[s(n, RK, [TID, STR1, NAV], (D26, '01:00:00'), v, group='rtk-option') for n, v in {
+        'rtk-ionofree': ['pos1-ionoopt=dual-freq'],
+        'rtk-ztdgrad-tide': ['pos1-ionoopt=est-stec', 'pos1-tropopt=est-ztdgrad', 'pos1-tidecorr=on'],
+        'rtk-antenna': ['pos1-navsys=1', 'pos1-posopt2=on', 'ant1-anttype=*', 'ant2-anttype=*', 'file-rcvantfile=malib/igs20_2423.atx'],
+        'rtk-base-single': ['ant2-postype=single'],
+        'rtk-base-rinexhead': ['ant2-postype=rinexhead'],
+        'static-combined-single': ['pos1-posmode=static', 'pos1-soltype=combined', 'out-solstatic=single'],
+        'static-backward-single': ['pos1-posmode=static', 'pos1-soltype=backward', 'out-solstatic=single'],
+        'dgps-combined': ['pos1-posmode=dgps', 'pos1-soltype=combined']}.items()],
+    # ローバーは1秒値、基準局は30秒値
+    *[s(n, RK, ['igs/STR2_1HZ_01H.rnx', STR1, NAV], (D26, '00:20:00'), v, group='rtk-option') for n, v in {
+        'rtk-age': [], 'rtk-interp': ['misc-timeinterp=on'],
+        'rtk-interp-backward': ['misc-timeinterp=on', 'pos1-soltype=backward']}.items()],
+    s('rtk-dynamics-combined', RK, ['igs/STR2_1HZ_01H.rnx', 'igs/STR1_1HZ_01H.rnx', NAV], (D26, '00:10:00'), ['pos1-dynamics=dynamics', 'pos1-soltype=combined', 'out-outvel=on'], group='rtk-option'),
+    s('movingbase-length', 'movingbase.conf', [STR2, STR1, NAV], (D26, '01:00:00'), ['pos2-baselen=70.0', 'pos2-basesig=0.01'], group='rtk-option'),
+    *[s(f'ppp-{n}-brdc-mizu', 'pppar_mizu.conf', [MIZU, NAV], (D26, '00:40:00'), ['pos1-subopt=brdc', 'pos2-uncorrbias=0', 'pos1-exclsats=', f'pos1-soltype={n}'], group='ppp-direction')
+      for n in ('backward', 'combined')],
 ]

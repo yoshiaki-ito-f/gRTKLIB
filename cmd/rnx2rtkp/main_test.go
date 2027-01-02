@@ -60,7 +60,7 @@ func TestRunMessages(t *testing.T) {
 		"-sbfatt a a.obs":    "error: -sbfatt",
 		"-k /no/file a.obs":  "error: ",
 		"":                   "error: 入力ファイルがありません",
-		"-p 2 a.obs a.nav":   "error: この測位モードはまだ実装していません",
+		"-p 2 no.obs no.nav": "error: ローバーの観測ファイルがありません: no.obs",
 		"-p 0 no.obs no.nav": "error: 放送暦ファイルがありません: no.nav",
 	} {
 		var stdout, stderr strings.Builder

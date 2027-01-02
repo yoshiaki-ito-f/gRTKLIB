@@ -3,21 +3,18 @@
 package engine
 
 import (
-	"errors"
 	"slices"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/ppp"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/rtk"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/engine/spp"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gnss"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/gtime"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/navstore"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/solution"
 )
-
-// ErrMode は、まだ実装していない測位モードを示す。
-var ErrMode = errors.New("この測位モードはまだ実装していません。いま使えるのは単独測位(single)と PPP(ppp-kine、ppp-static、ppp-fixed)だけです")
 
 // Epoch は、1つの時刻の観測。衛星の番号順に並べる。
 type Epoch struct {
@@ -27,6 +24,8 @@ type Epoch struct {
 // Reference は、処理の間に変わらないデータ。
 type Reference struct {
 	ppp.Tables
+	Base     rtk.Station // 基準局
+	RoverPos coord.ECEF  // fixed での、ローバーの位置
 }
 
 // Result は、1エポックの結果。
@@ -59,6 +58,7 @@ type Session struct {
 	ref    *Reference
 	single *spp.Solver
 	ppp    *ppp.Solver // PPP でなければ nil
+	rtk    *rtk.Solver // 相対測位でなければ nil
 
 	rover  []gnss.Observation
 	result Result
@@ -80,7 +80,12 @@ func NewSession(cfg *config.Config, ref *Reference) (*Session, error) {
 		}
 		s.ppp = ppp.New(cfg, &ref.Tables)
 	default:
-		return nil, ErrMode
+		if err := rtk.Check(cfg); err != nil {
+			return nil, err
+		}
+		t := &ref.Tables
+		s.rtk = rtk.New(cfg, &rtk.Tables{Tables: t.Tables, ERP: t.ERP, Base: ref.Base,
+			Rover: rtk.Station{Pos: ref.RoverPos, Receiver: t.Receiver, Delta: t.Delta, Ocean: t.Ocean}})
 	}
 	return s, nil
 }
@@ -100,8 +105,8 @@ func (s *Session) Process(ep Epoch, nav navstore.View) *Result {
 	last := r.Solution.Time
 	sats, err := s.single.Solve(s.rover, nav, &r.Solution)
 	r.Reason, r.Stat = err, nil
-	if s.ppp != nil {
-		s.precise(sats, nav, last)
+	if s.cfg.Mode != config.Single {
+		s.precise(ep, sats, nav, last)
 		return r
 	}
 	s.satellites(sats)
@@ -112,8 +117,8 @@ func (s *Session) Process(ep Epoch, nav navstore.View) *Result {
 	return r
 }
 
-// precise は、単独測位の結果から PPP の解を求める。last は前のエポックの時刻。
-func (s *Session) precise(sats []spp.Satellite, nav navstore.View, last gtime.Time) {
+// precise は、単独測位の結果から、PPP か相対測位の解を求める。last は前のエポックの時刻。
+func (s *Session) precise(ep Epoch, sats []spp.Satellite, nav navstore.View, last gtime.Time) {
 	r := &s.result
 	r.Sats = r.Sats[:0]
 	if len(sats) == 0 || r.Reason != nil && s.cfg.Dynamics == config.NoDynamics {
@@ -125,13 +130,24 @@ func (s *Session) precise(sats []spp.Satellite, nav navstore.View, last gtime.Ti
 	if !s.cfg.Output.Single {
 		r.Solution.Status = solution.None
 	}
-	err := s.ppp.Solve(s.rover, sats, nav, &r.Solution, s.interval)
-	r.Sats = s.ppp.Satellites(r.Sats)
+	var solver interface {
+		Satellites([]solution.SatStatus) []solution.SatStatus
+		Stat(*solution.Solution) *solution.Stat
+	}
+	var err error
+	if s.rtk != nil { // 信号は、PPP のための選択をする前のものを使う
+		err = s.rtk.Solve(ep.Rover, ep.Base, sats, nav, &r.Solution, s.interval)
+		r.Base, solver = s.rtk.Base(), s.rtk
+	} else {
+		err = s.ppp.Solve(s.rover, sats, nav, &r.Solution, s.interval)
+		solver = s.ppp
+	}
+	r.Sats = solver.Satellites(r.Sats)
 	if r.Solution.Status == solution.None {
 		r.Reason = err
 		return
 	}
-	r.Reason, r.Stat = nil, s.ppp.Stat(&r.Solution)
+	r.Reason, r.Stat = nil, solver.Stat(&r.Solution)
 }
 
 // satellites は、単独測位での衛星の状態を結果に入れる。

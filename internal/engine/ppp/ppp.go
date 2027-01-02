@@ -81,6 +81,7 @@ type signalTrack struct {
 	changed   change  // 補正の供給元か位相の不連続の番号が変わった
 	gf, mw    float64 // 前回の、第1周波数との線形結合(m)
 	discont   int
+	lli       gnss.LLI // 前回の受信機の知らせ
 	phaseFrom source
 	codeFrom  source
 }
@@ -269,7 +270,16 @@ const maxMWJump = 10.0 // 位相と擬似距離の結合の変化の上限(m)
 func (s *Solver) detectSlip(o *observation) {
 	sig := &o.track.signal
 	for f := range s.nfreq {
-		if g := &o.Signal[f]; g.Phase != 0 && g.LLI&(gnss.LLISlip|gnss.LLIHalfCycle) != 0 {
+		g := &o.Signal[f]
+		if g.Phase == 0 {
+			continue
+		}
+		slip := g.LLI
+		if s.tt < 0 { // 時刻を遡るときは、前に処理したエポックの知らせが、いまの位相との間の切れ目を示す
+			slip = sig[f].lli
+		}
+		sig[f].lli = g.LLI
+		if slip&gnss.LLISlip != 0 || g.LLI&gnss.LLIHalfCycle != 0 {
 			sig[f].Slip = 1
 		}
 	}

@@ -124,7 +124,7 @@ type data struct {
 	nav         *navstore.Store
 	ref         *engine.Reference
 	corrections []*corrections
-	station     gnss.Station // ローバーの観測点
+	station     [2]gnss.Station // ローバーと基準局の観測点
 	geoid       coord.Geoid
 	geoidFile   io.Closer
 }
@@ -163,6 +163,10 @@ func (j *Job) checkInputs(r *report) ([]input, error) {
 	obs := 0
 	for i := range inputs {
 		in := &inputs[i]
+		if (in.kind == kindL6 || in.kind == kindRTCM3) && j.Config.Direction != config.Forward && j.Config.Mode != config.Single {
+			r.errorf("%sの補正は時刻順にしか使えないため、pos1-soltype は forward にしてください: %s", kindName[in.kind], in.path)
+			continue
+		}
 		if in.kind == kindStat || in.kind == kindSBAS {
 			r.errorf("%sにはまだ対応していません: %s", kindName[in.kind], in.path)
 			continue
@@ -270,8 +274,8 @@ func (j *Job) load(inputs []input, r *report) (*data, error) {
 				case rinex.Observation:
 					j.checkObservations(r, path, &x, rcv, overlap)
 					d.obs = append(d.obs, x.Obs...)
-					if rcv == gnss.Rover {
-						d.station = x.Station
+					if i := int(rcv - gnss.Rover); i < len(d.station) {
+						d.station[i] = x.Station
 					}
 				case rinex.ClockFile:
 					if n := len(x.Clocks); n == 0 {
@@ -329,6 +333,9 @@ func (j *Job) load(inputs []input, r *report) (*data, error) {
 		r.errorf("放送暦がありません。RINEXの航法ファイルを入力に加えてください")
 	}
 
+	if j.Config.Mode.Relative() && rcv <= gnss.Rover+1 && r.errors == 0 {
+		r.errorf("相対測位には、ローバーの後に、%sを指定してください", nameBase)
+	}
 	period, ok := j.period(d.obs)
 	if !ok {
 		if r.errors == 0 {
@@ -349,6 +356,9 @@ func (j *Job) load(inputs []input, r *report) (*data, error) {
 	}
 	if j.loadConfigFiles(r, d, &biases, given[kindBIA], given[kindFCB], period) || given[kindBIA] || given[kindFCB] {
 		d.nav.PutBiases(&biases)
+	}
+	if r.errors == 0 {
+		j.locateStations(r, d)
 	}
 	if err := r.err(); err != nil {
 		d.close()
@@ -478,15 +488,21 @@ func (j *Job) loadConfigFiles(r *report, d *data, biases *navstore.Biases, haveB
 	if j.Config.Mode != config.Single {
 		d.ref.Station = j.Station
 		if d.ref.Station == "" {
-			d.ref.Station = d.station.Name
+			d.ref.Station = d.station[0].Name
 		}
 		d.ref.ERP = &erp
-		read("海洋荷重ファイル", f.BLQ, func(f io.Reader) (err error) {
-			d.ref.Ocean, err = model.ReadBLQ(f, d.ref.Station)
-			return err
-		})
-		if f.BLQ != "" && d.ref.Ocean == nil && j.Config.Tide == config.TideOcean {
-			r.warnf("海洋荷重ファイルに観測点 %q がないため、海洋荷重を補正しません: %s", d.ref.Station, f.BLQ)
+		ocean := func(dst **model.OceanLoading, station string) {
+			read("海洋荷重ファイル", f.BLQ, func(f io.Reader) (err error) {
+				*dst, err = model.ReadBLQ(f, station)
+				return err
+			})
+			if f.BLQ != "" && *dst == nil && j.Config.Tide == config.TideOcean {
+				r.warnf("海洋荷重ファイルに観測点 %q がないため、海洋荷重を補正しません: %s", station, f.BLQ)
+			}
+		}
+		ocean(&d.ref.Ocean, d.ref.Station)
+		if j.Config.Mode.Relative() {
+			ocean(&d.ref.Base.Ocean, d.station[1].Name)
 		}
 		j.loadAntennas(r, d, read)
 	}
@@ -542,29 +558,38 @@ func (j *Job) loadAntennas(r *report, d *data, read func(what, path string, f fu
 			}
 		}
 	}
-	if missing > 0 {
+	if missing > 0 && (f.SatAnt != "" || j.Config.Mode.PPP()) {
 		r.warnf("衛星アンテナの情報が %d 機分ありません。信号の選択と補正が正しくならないことがあります: %s", missing, f.SatAnt)
 	}
 
-	a := &j.Config.Antenna[0]
-	name, sta := a.Type, &d.station
-	d.ref.Delta = a.Delta
-	if name == "*" { // 観測ファイルの見出しに従う
-		name = sta.Antenna
-		if !sta.DeltaECEF {
-			d.ref.Delta = coord.ENU(sta.Delta)
-		} else if sta.Pos.Norm() > 0 {
-			d.ref.Delta = sta.Pos.Geodetic().ToENU(coord.ECEF(sta.Delta))
-		}
-	}
-	if name == "" {
-		return
-	}
 	rcvs := sats
 	if f.RcvAnt != f.SatAnt {
 		rcvs = load("受信アンテナファイル", f.RcvAnt)
 	}
-	if d.ref.Receiver = rcvs.Receiver(name); d.ref.Receiver == nil {
-		r.warnf("受信機のアンテナ %q がないため、位相特性を補正しません: %s", strings.TrimSpace(name), f.RcvAnt)
+	d.ref.Receiver, d.ref.Delta = j.receiver(r, rcvs, d, 0)
+	if j.Config.Mode.Relative() {
+		d.ref.Base.Receiver, d.ref.Base.Delta = j.receiver(r, rcvs, d, 1)
 	}
+}
+
+// receiver は、局 site(0:ローバー、1:基準局)の受信機のアンテナとその偏心を選ぶ。
+func (j *Job) receiver(r *report, list model.Antennas, d *data, site int) (ant *model.Antenna, delta coord.ENU) {
+	a := &j.Config.Antenna[site]
+	name, sta := a.Type, &d.station[site]
+	delta = a.Delta
+	if name == "*" { // 観測ファイルの見出しに従う
+		name = sta.Antenna
+		if !sta.DeltaECEF {
+			delta = coord.ENU(sta.Delta)
+		} else if sta.Pos.Norm() > 0 {
+			delta = sta.Pos.Geodetic().ToENU(coord.ECEF(sta.Delta))
+		}
+	}
+	if name == "" {
+		return nil, delta
+	}
+	if ant = list.Receiver(name); ant == nil {
+		r.warnf("受信機のアンテナ %q がないため、位相特性を補正しません: %s", strings.TrimSpace(name), j.Config.Files.RcvAnt)
+	}
+	return ant, delta
 }
