@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/auxdata"
+	"github.com/yoshiaki-ito-f/gRTKLIB/internal/command"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/config"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/coord"
 	"github.com/yoshiaki-ito-f/gRTKLIB/internal/decode"
@@ -102,7 +103,7 @@ type Server struct {
 	kfFile   *os.File
 	recorder *ppp.Recorder
 	commands [numInputs]chan string
-	files    [numInputs]commandFile
+	files    [numInputs]command.File
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -227,7 +228,7 @@ func (s *Server) check(r *auxdata.Report) error {
 			continue
 		}
 		var err error
-		if s.files[i], err = readCommands(path); err != nil {
+		if s.files[i], err = command.Read(path); err != nil {
 			r.Errorf("cannot read receiver command file: %v", err)
 		}
 	}
@@ -290,7 +291,7 @@ func (s *Server) open(r *auxdata.Report) error {
 			continue
 		}
 		s.commands[i] = make(chan string, 16)
-		s.wait.Go(func() { s.pump(i, st, s.files[i].start) })
+		s.wait.Go(func() { s.pump(i, st, s.files[i].Start) })
 	}
 	return nil
 }
@@ -531,11 +532,11 @@ func (s *Server) periodic() {
 		if s.commands[i] == nil {
 			continue
 		}
-		for j := range s.files[i].periodic {
-			if c := &s.files[i].periodic[j]; tick >= c.next {
-				c.next = tick + c.period
+		for j := range s.files[i].Periodic {
+			if c := &s.files[i].Periodic[j]; tick >= c.Next {
+				c.Next = tick + c.Period
 				select {
-				case s.commands[i] <- c.text:
+				case s.commands[i] <- c.Text:
 				default: // 送信が間に合っていない
 				}
 			}
@@ -717,7 +718,7 @@ func (s *Server) Stop() error {
 		ctx, cancel := context.WithTimeout(s.ctx, stopTimeout)
 		var wait sync.WaitGroup
 		for i, st := range s.streams {
-			if c := s.files[i].stop; st != nil && c != "" && st.Status().State >= stream.Connected {
+			if c := s.files[i].Stop; st != nil && c != "" && st.Status().State >= stream.Connected {
 				wait.Go(func() {
 					if err := st.SendCommand(ctx, c); err != nil && s.ctx.Err() == nil {
 						fmt.Fprintf(s.opt.Message, "warning: cannot send stop commands to input%d: %v\n", i+1, err)

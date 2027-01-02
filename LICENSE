@@ -1,6 +1,6 @@
 gRTKLIB is a Go reimplementation of rnx2rtkp and rtkrcv from MALIB, which is
-based on RTKLIB. It is a derivative work and is distributed under the same
-BSD 2-clause license.
+based on RTKLIB, and of str2str from RTKLIB EX. It is a derivative work and is
+distributed under the same BSD 2-clause license.
 
 Copyright (c) 2007-2023, T. Takasu, All rights reserved.
 Copyright (c) 2023-2026, Japan Aerospace Exploration Agency. All Rights Reserved.

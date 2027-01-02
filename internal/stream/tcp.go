@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"os"
+	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -32,6 +35,8 @@ type link struct {
 	done chan struct{}
 	once sync.Once
 	err  error // 切れた理由。done が閉じた後に読む
+
+	pending atomic.Int64 // 書き終わっていないバイト数
 }
 
 func newLink(c conn) *link {
@@ -45,6 +50,7 @@ func newLink(c conn) *link {
 					l.close(err)
 					return
 				}
+				l.pending.Add(-int64(len(b)))
 			case <-l.done:
 				return
 			}
@@ -62,13 +68,28 @@ func (l *link) close(err error) {
 }
 
 func (l *link) write(b []byte) error {
+	l.pending.Add(int64(len(b)))
 	select {
 	case l.out <- append([]byte(nil), b...):
 		return nil
 	case <-l.done:
 		return errNotConnected
 	default:
+		l.pending.Add(-int64(len(b)))
 		return errDropped
+	}
+}
+
+func (l *link) writeWait(ctx context.Context, b []byte) error {
+	l.pending.Add(int64(len(b)))
+	select {
+	case l.out <- append([]byte(nil), b...):
+		return nil
+	case <-l.done:
+		return errNotConnected
+	case <-ctx.Done():
+		l.pending.Add(-int64(len(b)))
+		return ctx.Err()
 	}
 }
 
@@ -118,12 +139,13 @@ type client struct {
 	link  *link // つながっていなければ nil
 	state State
 	msg   string
+	lost  int64 // 捨てたバイト数
 }
 
 // start は、つなぎ始める。first は、もうつながっている最初の接続で、無ければ nil。
 func (c *client) start(mode Mode, first conn) *client {
 	c.ctx, c.cancel = context.WithCancel(context.Background())
-	if mode == Read {
+	if mode != Write {
 		c.in = make(chan []byte, 64)
 	}
 	go c.run(first)
@@ -157,6 +179,9 @@ func (c *client) run(k conn) {
 			l.receive(c.in, c.timeout)
 			stop()
 			err = l.err
+			c.mu.Lock()
+			c.lost += l.pending.Load() // 送信を待っていて、切れて失われた分
+			c.mu.Unlock()
 		}
 		k = nil
 		c.set(nil, Closed, err.Error())
@@ -186,7 +211,32 @@ func (c *client) write(b []byte) error {
 	if l == nil {
 		return errNotConnected
 	}
-	return l.write(b)
+	err := l.write(b)
+	if err == errDropped {
+		c.mu.Lock()
+		c.lost += int64(len(b))
+		c.mu.Unlock()
+	}
+	return err
+}
+
+func (c *client) writeWait(ctx context.Context, b []byte) error {
+	c.mu.Lock()
+	l := c.link
+	c.mu.Unlock()
+	if l == nil {
+		return errNotConnected
+	}
+	return l.writeWait(ctx, b)
+}
+
+func (c *client) queued() (pending, dropped int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.link != nil {
+		pending = c.link.pending.Load()
+	}
+	return pending, c.lost
 }
 
 func (c *client) status() (State, string) {
@@ -246,6 +296,7 @@ type server struct {
 
 	mu    sync.Mutex
 	links map[*link]string // 相手のアドレス
+	lost  int64            // 捨てたバイト数
 }
 
 func openServer(path string, mode Mode, accept func(net.Conn) bool) (*server, error) {
@@ -261,7 +312,7 @@ func openServer(path string, mode Mode, accept func(net.Conn) bool) (*server, er
 		return nil, fmt.Errorf("cannot listen on port %s: %w", a.port, err)
 	}
 	s := &server{l: l, accept: accept, done: make(chan struct{}), links: map[*link]string{}}
-	if mode == Read {
+	if mode != Write {
 		s.in = make(chan []byte, 64)
 	}
 	go s.run()
@@ -308,6 +359,7 @@ func (s *server) serve(c net.Conn) {
 	l.receive(s.in, 0)
 	s.mu.Lock()
 	delete(s.links, l)
+	s.lost += l.pending.Load()
 	s.mu.Unlock()
 }
 
@@ -326,12 +378,39 @@ func (s *server) write(b []byte) error {
 	err := errNotConnected
 	for l := range s.links {
 		if e := l.write(b); e == errDropped {
+			s.lost += int64(len(b))
 			l.close(e) // 遅い相手とは切り、続きから受け取り直してもらう
 		} else if e == nil {
 			err = nil
 		}
 	}
 	return err
+}
+
+func (s *server) writeWait(ctx context.Context, b []byte) error {
+	s.mu.Lock()
+	links := slices.Collect(maps.Keys(s.links))
+	s.mu.Unlock()
+	err := errNotConnected
+	for _, l := range links {
+		if e := l.writeWait(ctx, b); e == nil {
+			err = nil
+		}
+	}
+	return err
+}
+
+func (s *server) queued() (pending, dropped int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for l := range s.links {
+		select {
+		case <-l.done:
+		default:
+			pending += l.pending.Load()
+		}
+	}
+	return pending, s.lost
 }
 
 func (s *server) status() (State, string) {

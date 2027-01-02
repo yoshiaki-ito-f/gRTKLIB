@@ -196,6 +196,8 @@ const (
 	StreamNTRIPSvr StreamType = 5
 	StreamNTRIPCli StreamType = 6
 	StreamNTRIPCas StreamType = 9
+	StreamUDPSvr   StreamType = 10 // 受信だけ
+	StreamUDPCli   StreamType = 11 // 送信だけ
 )
 
 const (

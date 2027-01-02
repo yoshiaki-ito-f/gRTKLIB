@@ -450,7 +450,8 @@ func appendSSR(b *bytes.Buffer, st *rtserver.Status, v view) {
 
 var streamNames = map[config.StreamType]string{config.StreamOff: "-", config.StreamSerial: "serial", config.StreamFile: "file",
 	config.StreamTCPSvr: "tcpsvr", config.StreamTCPCli: "tcpcli", config.StreamNTRIPSvr: "ntripsvr",
-	config.StreamNTRIPCli: "ntripcli", config.StreamNTRIPCas: "ntripcas"}
+	config.StreamNTRIPCli: "ntripcli", config.StreamNTRIPCas: "ntripcas",
+	config.StreamUDPSvr: "udpsvr", config.StreamUDPCli: "udpcli"}
 
 func (s *session) stream(args []string) {
 	s.repeat(parseView(args), func(b *bytes.Buffer) {
@@ -490,19 +491,6 @@ func appendStreams(b *bytes.Buffer, list []rtserver.StreamInfo) {
 			state = "C"
 		}
 		fmt.Fprintf(b, "%-12s %-8s %-5s %s %10d %7d %10d %7d %-24.24s %s\n", x.Name, streamNames[x.Type], format, state,
-			x.In, x.InBPS, x.Out, x.OutBPS, hidePassword(x.Path), x.Message)
+			x.In, x.InBPS, x.Out, x.OutBPS, stream.HidePassword(x.Path), x.Message)
 	}
-}
-
-// hidePassword は、NTRIP のパスのうち、パスワードを隠す。
-func hidePassword(path string) string {
-	at := strings.LastIndexByte(path, '@')
-	if at < 0 {
-		return path
-	}
-	user, _, ok := strings.Cut(path[:at], ":")
-	if !ok {
-		return path
-	}
-	return user + ":***" + path[at:]
 }
