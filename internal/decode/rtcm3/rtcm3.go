@@ -36,7 +36,8 @@ type Decoder struct {
 	obsTime gtime.Time
 	obsDone bool // obs が1エポック分そろい、次の観測で空にする
 	arc     [gnss.MaxSat + 1][gnss.NumSignals]arc
-	channel [27]int // GLONASS の周波数チャンネル+8。0 は不明
+	channel [27]int   // GLONASS の周波数チャンネル+8。0 は不明
+	counts  [4096]int // 受けたメッセージの番号ごとの数
 
 	station   gnss.Station
 	stationID int
@@ -90,6 +91,17 @@ func (d *Decoder) TakeRegion() *navstore.Region { return d.l6.TakeRegion() }
 // GLOChannels は、観測のメッセージで分かった GLONASS の周波数チャンネル+8 を返す。
 func (d *Decoder) GLOChannels() [27]int { return d.channel }
 
+// Messages は、受けたメッセージの番号ごとの数を返す。
+func (d *Decoder) Messages() map[int]int {
+	m := map[int]int{}
+	for k, n := range d.counts {
+		if n > 0 {
+			m[k] = n
+		}
+	}
+	return m
+}
+
 // Byte は1バイトを加える。
 func (d *Decoder) Byte(b byte) decode.Event {
 	if d.n == 0 && b != preamble {
@@ -126,6 +138,7 @@ func (d *Decoder) message(msg []byte) decode.Event {
 	}
 	r := bits.Reader{Buf: msg, Pos: headLen * 8}
 	kind := r.Int(12)
+	d.counts[kind]++
 	if kind >= 1071 && kind <= 1137 {
 		systems := [...]gnss.System{gnss.GPS, gnss.GLONASS, gnss.Galileo, gnss.SBAS, gnss.QZSS, gnss.BeiDou, gnss.NavIC}
 		if n := (kind - 1070) % 10; n >= 1 && n <= 7 {

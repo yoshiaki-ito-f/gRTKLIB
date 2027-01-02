@@ -82,6 +82,9 @@ func (w *Writer) appendRMC(b []byte, s *Solution) []byte {
 	return l.b
 }
 
+// AppendGGA は、GGA だけを書く。NTRIP の基準局に、ローバーの位置を知らせるために使う。
+func (w *Writer) AppendGGA(b []byte, s *Solution) []byte { return w.appendGGA(b, s) }
+
 func (w *Writer) appendGGA(b []byte, s *Solution) []byte {
 	l, start := line{b: b}, len(b)
 	if s.Status == None {

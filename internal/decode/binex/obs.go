@@ -104,6 +104,8 @@ func (d *Decoder) signals(r *reader, n int, o *gnss.Observation) {
 				}
 			} else if g := d.glo[prn]; g != nil {
 				fcn = g.FCN
+			} else if c := d.shared[prn-1]; c > 0 {
+				fcn = c - 8
 			}
 		}
 		wide, unit := flags[0]&0x40 != 0, 0.00002 // 位相の刻み(m)

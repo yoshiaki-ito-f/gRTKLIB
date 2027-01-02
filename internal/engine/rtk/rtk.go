@@ -166,6 +166,9 @@ func New(cfg *config.Config, tab *Tables) *Solver {
 // Base は、直前のエポックでの基準局の位置を返す。
 func (s *Solver) Base() coord.ECEF { return s.ref }
 
+// SetBase は、次のエポックから使う基準局の位置を変える。受信中に位置が分かるときに使う。
+func (s *Solver) SetBase(pos coord.ECEF) { s.ref = pos }
+
 func square(x float64) float64 { return x * x }
 
 // Solve は1エポックを処理する。sats と sol は、移動局の単独測位の結果で、解ければ sol を相対測位の

@@ -38,6 +38,7 @@ type Decoder struct {
 	glo      [28]*navstore.GLOEphemeris              // 添字はスロット番号
 	sbas     [gnss.MaxSat + 1]*navstore.SBASEphemeris
 	channel  [27]int // GLONASS の周波数チャンネル+8。0 は不明
+	shared   [27]int // 他の入力の放送暦で分かった周波数チャンネル+8
 	lastEph  *navstore.Ephemeris
 	lastGLO  *navstore.GLOEphemeris
 	lastSBAS *navstore.SBASEphemeris
@@ -63,6 +64,9 @@ func (d *Decoder) Station() *gnss.Station { return &d.station }
 
 // GLOChannels は、観測の記録で分かった GLONASS の周波数チャンネル+8 を返す。
 func (d *Decoder) GLOChannels() [27]int { return d.channel }
+
+// SetGLOChannel は、他の入力の放送暦で分かった GLONASS 衛星の周波数チャンネルを伝える。
+func (d *Decoder) SetGLOChannel(s gnss.Sat, fcn int) { d.shared[s.PRN()-1] = fcn + 8 }
 
 func (d *Decoder) has(opt string) bool { return strings.Contains(d.opt.Codes, opt) }
 
