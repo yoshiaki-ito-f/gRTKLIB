@@ -318,3 +318,14 @@ func FuzzRead(f *testing.F) {
 		}
 	})
 }
+
+// TestSample は、配布する設定例を警告なしで読めることを確かめる。
+func TestSample(t *testing.T) {
+	c, warns, err := Load("../../conf/rnx2rtkp_ppp-ar_ionofree.conf", Rnx2rtkp)
+	if err != nil || len(warns) > 0 {
+		t.Fatal(err, warns)
+	}
+	if c.Mode != PPPKinematic || c.Iono != IonoFree || c.AR.Mode < ARContinuous || c.AR.MaxIter != 99 {
+		t.Errorf("測位の種類 %v、電離層 %v、整数の決定 %+v", c.Mode, c.Iono, c.AR)
+	}
+}
